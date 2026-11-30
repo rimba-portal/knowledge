@@ -66,9 +66,4 @@ class Document extends Model
     {
         return $this->hasMany(DocumentRevision::class);
     }
-
-    public function links(): HasMany
-    {
-        return $this->hasMany(DocumentLink::class);
-    }
 }

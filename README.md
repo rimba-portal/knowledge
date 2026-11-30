@@ -29,6 +29,8 @@ php artisan rimba:lock-sync
 
 Laravel package discovery registers `Rimba\\Knowledge\\KnowledgeServiceProvider`. If package discovery is disabled, register it with the other Rimba providers.
 
+The attachment migration deletes existing `kn_document_files` and `kn_document_links` rows without transferring them. Back up any needed data before upgrading; rolling back recreates empty tables. Uploaded files on disk are not deleted. Draft or rejected revisions can be assigned a file or URL again; for published revisions, create and publish a new revision with its content.
+
 The host panel providers should discover resources from:
 
 ```php
@@ -47,7 +49,7 @@ Knowledge stores no approval rows of its own. Pinta/Packstub owns workflow defin
 ## Qualification flow
 
 1. Create a document and its revision.
-2. Attach one or more files.
+2. Attach one file or specify an HTTP(S) URL.
 3. Submit through Pinta, approve, and publish the exact revision.
 4. Create a question bank for that revision; add questions and answer options; activate the bank.
 5. Create an active qualification test and attach revision-specific materials.

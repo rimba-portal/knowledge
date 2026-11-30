@@ -1,14 +1,14 @@
 # Database catalogue
 
-The package creates 17 UUID-primary-keyed tables.
+The package creates 15 UUID-primary-keyed tables.
 
 ## Controlled knowledge
 
 - `kn_document_types`
 - `kn_documents`
 - `kn_document_revisions`
-- `kn_document_files`
-- `kn_document_links`
+
+Each revision has a `source_type` (`file` or `url`) and either a `file_path` on the `local` disk or an HTTP(S) `url`. Existing file and entity-link rows are discarded by the attachment migration; rollback recreates empty tables.
 
 ## Learning
 

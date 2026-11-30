@@ -7,12 +7,15 @@ namespace Rimba\Knowledge\Http\UI\Team\Resources\DocumentRevisions;
 use Filament\Actions\EditAction;
 use Filament\Actions\ViewAction;
 use Filament\Forms\Components\DateTimePicker;
+use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
@@ -21,7 +24,6 @@ use Illuminate\Database\Eloquent\Model;
 use Rimba\Knowledge\Enums\RevisionStatus;
 use Rimba\Knowledge\Http\UI\Team\Resources\DocumentRevisions\Pages\EditDocumentRevision;
 use Rimba\Knowledge\Http\UI\Team\Resources\DocumentRevisions\Pages\ViewDocumentRevision;
-use Rimba\Knowledge\Http\UI\Team\Resources\DocumentRevisions\RelationManagers\FilesRelationManager;
 use Rimba\Knowledge\Http\UI\Team\Resources\DocumentRevisions\RelationManagers\QuestionBanksRelationManager;
 use Rimba\Knowledge\Models\DocumentRevision;
 
@@ -54,6 +56,7 @@ class DocumentRevisionResource extends Resource
                         ->columnSpanFull(),
                 ])
                 ->columns(2),
+            Section::make('Content')->schema(static::contentFields()),
             Section::make('Lifecycle')
                 ->schema([
                     Select::make('status')
@@ -67,6 +70,37 @@ class DocumentRevisionResource extends Resource
         ]);
     }
 
+    public static function contentFields(): array
+    {
+        return [
+            Select::make('source_type')
+                ->label('Content type')
+                ->options(['file' => 'File', 'url' => 'URL'])
+                ->default('file')
+                ->required()
+                ->live()
+                ->afterStateUpdated(function (Set $set): void {
+                    $set('file_path', null);
+                    $set('url', null);
+                }),
+            FileUpload::make('file_path')
+                ->label('File')
+                ->disk('local')
+                ->directory('knowledge/documents')
+                ->downloadable()
+                ->openable()
+                ->visible(fn (Get $get): bool => $get('source_type') === 'file')
+                ->dehydratedWhenHidden(),
+            TextInput::make('url')
+                ->label('URL')
+                ->url()
+                ->rule('url:http,https')
+                ->maxLength(2048)
+                ->visible(fn (Get $get): bool => $get('source_type') === 'url')
+                ->dehydratedWhenHidden(),
+        ];
+    }
+
     public static function table(Table $table): Table
     {
         return $table
@@ -76,7 +110,7 @@ class DocumentRevisionResource extends Resource
                 TextColumn::make('title')->searchable(),
                 TextColumn::make('status')->badge()->sortable(),
                 TextColumn::make('effective_at')->label('Effective')->date()->placeholder('—'),
-                TextColumn::make('files_count')->counts('files')->label('Files'),
+                TextColumn::make('source_type')->label('Content')->badge(),
             ])
             ->recordActions([
                 ViewAction::make(),
@@ -95,6 +129,12 @@ class DocumentRevisionResource extends Resource
                     TextEntry::make('status')->badge(),
                     TextEntry::make('summary')->columnSpanFull()->placeholder('—'),
                     TextEntry::make('change_notes')->label('Change notes')->columnSpanFull()->placeholder('—'),
+                    TextEntry::make('source_type')->label('Content type')->badge(),
+                    TextEntry::make('content')
+                        ->state(fn (DocumentRevision $record): ?string => $record->source_type === 'url' ? $record->url : $record->file_path)
+                        ->url(fn (DocumentRevision $record): ?string => $record->contentUrl())
+                        ->openUrlInNewTab()
+                        ->placeholder('—'),
                 ])
                 ->columns(2),
             Section::make('Lifecycle')
@@ -118,7 +158,6 @@ class DocumentRevisionResource extends Resource
     public static function getRelations(): array
     {
         return [
-            'files' => FilesRelationManager::class,
             'question-banks' => QuestionBanksRelationManager::class,
         ];
     }

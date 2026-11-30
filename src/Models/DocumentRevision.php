@@ -10,10 +10,12 @@ use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\Storage;
 use Packstub\Flow\Models\WorkflowRun;
 use Rimba\Knowledge\Enums\RevisionStatus;
 use Rimba\People\Models\Staff;
 use Rimba\Request\Concerns\HasWorkflows;
+use RuntimeException;
 
 #[Table(name: 'kn_document_revisions')]
 #[Fillable([
@@ -22,6 +24,9 @@ use Rimba\Request\Concerns\HasWorkflows;
     'title',
     'summary',
     'change_notes',
+    'source_type',
+    'file_path',
+    'url',
     'status',
     'workflow_id',
     'workflow_run_id',
@@ -55,9 +60,35 @@ class DocumentRevision extends Model
         return $this->belongsTo(Document::class);
     }
 
-    public function files(): HasMany
+    public function hasContent(): bool
     {
-        return $this->hasMany(DocumentFile::class);
+        if ($this->source_type === 'file') {
+            return filled($this->file_path);
+        }
+
+        return $this->source_type === 'url'
+            && filled($this->url)
+            && filter_var($this->url, FILTER_VALIDATE_URL) !== false
+            && in_array(strtolower((string) parse_url($this->url, PHP_URL_SCHEME)), ['http', 'https'], true);
+    }
+
+    public function contentUrl(): ?string
+    {
+        if (! $this->hasContent()) {
+            return null;
+        }
+
+        if ($this->source_type === 'url') {
+            return $this->url;
+        }
+
+        $filesystem = Storage::disk('local');
+
+        try {
+            return $filesystem->temporaryUrl($this->file_path, now()->addMinutes(10));
+        } catch (RuntimeException) {
+            return $filesystem->url($this->file_path);
+        }
     }
 
     public function questionBanks(): HasMany

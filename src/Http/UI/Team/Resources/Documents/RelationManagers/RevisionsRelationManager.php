@@ -36,6 +36,7 @@ class RevisionsRelationManager extends RelationManager
             TextInput::make('title')->required()->maxLength(255),
             Textarea::make('summary')->rows(3)->columnSpanFull(),
             Textarea::make('change_notes')->label('Change notes')->rows(4)->columnSpanFull(),
+            ...DocumentRevisionResource::contentFields(),
             DateTimePicker::make('effective_at')->label('Planned effective date'),
             DateTimePicker::make('expires_at')->label('Expiry date'),
             Hidden::make('status')->default(RevisionStatus::Draft->value),
@@ -50,7 +51,7 @@ class RevisionsRelationManager extends RelationManager
                 TextColumn::make('title')->searchable()->wrap(),
                 TextColumn::make('status')->badge()->sortable(),
                 TextColumn::make('effective_at')->label('Effective')->date()->placeholder('—'),
-                TextColumn::make('files_count')->counts('files')->label('Files'),
+                TextColumn::make('source_type')->label('Content')->badge(),
             ])
             ->headerActions([
                 CreateAction::make()->label('New revision'),

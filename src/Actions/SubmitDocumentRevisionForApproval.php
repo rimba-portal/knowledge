@@ -20,8 +20,8 @@ final class SubmitDocumentRevisionForApproval
             throw new RuntimeException('Only draft or rejected revisions may be submitted.');
         }
 
-        if ($revision->files()->count() === 0) {
-            throw new RuntimeException('A document revision must have at least one file before submission.');
+        if (! $revision->hasContent()) {
+            throw new RuntimeException('A document revision must have a file or a valid HTTP(S) URL before submission.');
         }
 
         return DB::transaction(function () use ($revision): DocumentRevision {

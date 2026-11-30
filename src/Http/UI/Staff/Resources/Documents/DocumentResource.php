@@ -6,8 +6,6 @@ namespace Rimba\Knowledge\Http\UI\Staff\Resources\Documents;
 
 use BackedEnum;
 use Filament\Actions\ViewAction;
-use Filament\Infolists\Components\IconEntry;
-use Filament\Infolists\Components\RepeatableEntry;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Section;
@@ -16,11 +14,9 @@ use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Support\Number;
 use Rimba\Knowledge\Http\UI\Staff\Resources\Documents\Pages\ListDocuments;
 use Rimba\Knowledge\Http\UI\Staff\Resources\Documents\Pages\ViewDocument;
 use Rimba\Knowledge\Models\Document;
-use Rimba\Knowledge\Models\DocumentFile;
 
 class DocumentResource extends Resource
 {
@@ -66,21 +62,14 @@ class DocumentResource extends Resource
                 TextEntry::make('currentRevision.effective_at')->label('Effective')->dateTime()->placeholder('—'),
                 TextEntry::make('currentRevision.expires_at')->label('Expires')->dateTime()->placeholder('—'),
             ])->columns(2),
-            Section::make('Files')->schema([
-                RepeatableEntry::make('currentRevision.files')
-                    ->label('')
-                    ->schema([
-                        TextEntry::make('name')
-                            ->label('File')
-                            ->url(fn (DocumentFile $record): string => $record->downloadUrl())
-                            ->openUrlInNewTab(),
-                        TextEntry::make('mime_type')->label('Type')->badge()->placeholder('—'),
-                        TextEntry::make('size_bytes')->label('Size')->formatStateUsing(fn (?int $state): string => $state ? Number::fileSize($state) : '—'),
-                        TextEntry::make('locale')->label('Language')->placeholder('—'),
-                        IconEntry::make('is_primary')->label('Primary')->boolean(),
-                    ])
-                    ->columns(5)
-                    ->columnSpanFull(),
+            Section::make('Content')->schema([
+                TextEntry::make('content')
+                    ->state(fn (Document $record): ?string => $record->currentRevision?->source_type === 'url'
+                        ? $record->currentRevision->url
+                        : $record->currentRevision?->file_path)
+                    ->url(fn (Document $record): ?string => $record->currentRevision?->contentUrl())
+                    ->openUrlInNewTab()
+                    ->placeholder('—'),
             ]),
         ]);
     }
@@ -90,7 +79,7 @@ class DocumentResource extends Resource
         return parent::getEloquentQuery()
             ->whereNotNull('current_revision_id')
             ->where('status', 'active')
-            ->with(['documentType', 'orgUnit', 'currentRevision.files']);
+            ->with(['documentType', 'orgUnit', 'currentRevision']);
     }
 
     public static function getPages(): array
