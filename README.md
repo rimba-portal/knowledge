@@ -15,7 +15,7 @@
 - PHP `^8.3`
 - Laravel `^13.0`
 - Filament `^5.0`
-- Existing Rimba Asas, Boleh, Pihak and Pinta packages
+- Existing Rimba Asas, Boleh, Jawat, Orang, Pihak and Pinta packages
 - Existing `org_units`, `org_teams` and `staff` tables as documented by the Rimba packages
 - `staff.uuid` available for MES qualification-result synchronization
 
@@ -56,6 +56,12 @@ Knowledge stores no approval rows of its own. Pinta/Packstub owns workflow defin
 6. Staff starts a quiz. The package randomly selects questions within each material's limit and freezes question, option, answer-key, points and passing-score snapshots.
 7. Submission is graded by exact option-set match. The attempt keeps its immutable audit snapshot.
 8. A passed attempt can be projected as `QualificationTestResult` and personnel capability data for MES.
+
+## Certification foundation
+
+An active `CertificationScheme` has ordered mandatory or optional requirements. Phase 1 evaluates completed course assignments and submitted, passed, unexpired qualification attempts. Set a qualification requirement's `configuration.minimum_score` to require a higher score. Other requirement types are not yet evaluated and cannot satisfy mandatory requirements.
+
+Use `IssueStaffCertification` to issue a certification after requirements are met. It records the requirement configuration and evidence references at issuance; it does not grant manufacturing authorization. The caller must authorize issuance and verify the staff member's actual role and scope: the action checks only that supplied values match the scheme. Scheme job roles use Jawat's `job_roles` IDs, while operational scopes are external type/UUID pairs. A certification is current only during its effective period and while its status is `certified`. Renewal workflows, evidence/OJT requirements, and MESA projection are later phases.
 
 ## MES payloads
 
