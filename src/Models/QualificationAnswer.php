@@ -14,10 +14,10 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 #[Table(name: 'kn_qualification_answers')]
 #[Fillable([
     'qualification_attempt_id',
-    'question_id',
     'question_uuid',
     'question_type',
     'question_text',
+    'question_image',
     'explanation',
     'options_snapshot',
     'correct_option_ids',
@@ -48,10 +48,5 @@ class QualificationAnswer extends Model
     public function qualificationAttempt(): BelongsTo
     {
         return $this->belongsTo(QualificationAttempt::class);
-    }
-
-    public function question(): BelongsTo
-    {
-        return $this->belongsTo(Question::class);
     }
 }

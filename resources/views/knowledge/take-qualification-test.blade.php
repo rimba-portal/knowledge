@@ -6,6 +6,13 @@
             @foreach ($this->attempt->answers as $answer)
                 <fieldset class="rounded-xl border p-4">
                     <legend class="font-semibold">{{ $loop->iteration }}. {{ $answer->question_text }}</legend>
+                    @if ($answer->question_image)
+                        <img
+                            src="{{ \Illuminate\Support\Facades\Storage::disk(config('picture-database.disk'))->url($answer->question_image) }}"
+                            alt=""
+                            class="mt-3 max-h-80 max-w-full"
+                        />
+                    @endif
                     <div class="mt-3 space-y-2">
                         @foreach ($answer->options_snapshot as $option)
                             <label class="flex gap-2">

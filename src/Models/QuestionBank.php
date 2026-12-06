@@ -9,7 +9,6 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Relations\HasMany;
 use Rimba\Knowledge\Enums\QuestionBankStatus;
 use Rimba\People\Models\Staff;
 
@@ -20,6 +19,7 @@ use Rimba\People\Models\Staff;
     'status',
     'reviewed_at',
     'reviewed_by',
+    'questions',
 ])]
 class QuestionBank extends Model
 {
@@ -30,17 +30,13 @@ class QuestionBank extends Model
         return [
             'status' => QuestionBankStatus::class,
             'reviewed_at' => 'datetime',
+            'questions' => 'array',
         ];
     }
 
     public function documentRevision(): BelongsTo
     {
         return $this->belongsTo(DocumentRevision::class);
-    }
-
-    public function questions(): HasMany
-    {
-        return $this->hasMany(Question::class);
     }
 
     public function reviewer(): BelongsTo

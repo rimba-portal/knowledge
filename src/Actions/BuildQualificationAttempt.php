@@ -53,37 +53,42 @@ final class BuildQualificationAttempt
                 }
 
                 $limit = $material->question_limit ?? $test->question_limit;
-                $query = $bank->questions()->where('is_active', true)->with('options')->inRandomOrder();
-                $questions = $limit === null ? $query->get() : $query->limit($limit)->get();
+                $questions = collect($bank->questions ?? [])
+                    ->filter(fn (array $question): bool => (bool) $question['is_active'])
+                    ->shuffle();
+                if ($limit !== null) {
+                    $questions = $questions->take($limit);
+                }
                 if ($questions->isEmpty()) {
                     throw new RuntimeException('An active question bank contains no selectable questions.');
                 }
 
                 foreach ($questions as $question) {
                     $sequence++;
-                    $options = $question->options->map(fn ($option): array => [
-                        'id' => (string) $option->getKey(),
-                        'answer' => $option->answer,
-                        'sequence' => $option->sequence,
-                    ])->values()->all();
-                    $correct = $question->options->where('is_correct', true)->map(fn ($option): string => (string) $option->getKey())->values()->all();
+                    $options = collect($question['options'])->values();
+                    $correct = $options->filter(fn (array $option): bool => (bool) $option['is_correct'])
+                        ->map(fn (array $option): string => (string) $option['id'])->values()->all();
                     if ($correct === []) {
                         throw new RuntimeException('Every selected question must have at least one correct option.');
                     }
 
                     QualificationAnswer::query()->create([
                         'qualification_attempt_id' => $qualificationAttempt->getKey(),
-                        'question_id' => $question->getKey(),
-                        'question_uuid' => $question->getKey(),
-                        'question_type' => $question->type->value,
-                        'question_text' => $question->prompt,
-                        'explanation' => $question->explanation,
-                        'options_snapshot' => $options,
+                        'question_uuid' => $question['id'],
+                        'question_type' => $question['type'],
+                        'question_text' => $question['prompt'],
+                        'question_image' => $question['image'] ?? null,
+                        'explanation' => $question['explanation'] ?? null,
+                        'options_snapshot' => $options->map(fn (array $option, int $index): array => [
+                            'id' => (string) $option['id'],
+                            'answer' => $option['answer'],
+                            'sequence' => $index,
+                        ])->all(),
                         'correct_option_ids' => $correct,
-                        'points' => $question->points,
+                        'points' => $question['points'],
                         'sequence' => $sequence,
                     ]);
-                    $totalPoints += (float) $question->points;
+                    $totalPoints += (float) $question['points'];
                 }
             }
 

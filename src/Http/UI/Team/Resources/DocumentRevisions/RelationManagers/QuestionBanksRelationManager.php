@@ -8,14 +8,10 @@ use Filament\Actions\Action;
 use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
-use Filament\Forms\Components\DateTimePicker;
-use Filament\Forms\Components\Select;
-use Filament\Forms\Components\TextInput;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Schemas\Schema;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
-use Rimba\Knowledge\Enums\QuestionBankStatus;
 use Rimba\Knowledge\Enums\RevisionStatus;
 use Rimba\Knowledge\Http\UI\Team\Resources\QuestionBanks\QuestionBankResource;
 use Rimba\Knowledge\Models\DocumentRevision;
@@ -31,14 +27,7 @@ class QuestionBanksRelationManager extends RelationManager
 
     public function form(Schema $schema): Schema
     {
-        return $schema->components([
-            TextInput::make('name')->required()->maxLength(255),
-            Select::make('status')
-                ->options(QuestionBankStatus::class)
-                ->default(QuestionBankStatus::Draft->value)
-                ->required(),
-            DateTimePicker::make('reviewed_at')->label('Reviewed at'),
-        ]);
+        return QuestionBankResource::form($schema);
     }
 
     public function table(Table $table): Table
@@ -47,7 +36,7 @@ class QuestionBanksRelationManager extends RelationManager
             ->columns([
                 TextColumn::make('name')->searchable(),
                 TextColumn::make('status')->badge(),
-                TextColumn::make('questions_count')->counts('questions')->label('Questions'),
+                TextColumn::make('questions_count')->state(fn (QuestionBank $record): int => count($record->questions ?? []))->label('Questions'),
                 TextColumn::make('reviewed_at')->date()->placeholder('—'),
             ])
             ->headerActions([

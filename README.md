@@ -15,7 +15,7 @@
 - PHP `^8.3`
 - Laravel `^13.0`
 - Filament `^5.0`
-- Existing Rimba Asas, Boleh, Jawat, Orang, Pihak and Pinta packages
+- Existing Rimba Asas, Boleh, Jawat, Orang, Picture Database, Pihak and Pinta packages
 - Existing `org_units`, `org_teams` and `staff` tables as documented by the Rimba packages
 - `staff.uuid` available for MES qualification-result synchronization
 
@@ -30,6 +30,8 @@ php artisan rimba:lock-sync
 Laravel package discovery registers `Rimba\\Knowledge\\KnowledgeServiceProvider`. If package discovery is disabled, register it with the other Rimba providers.
 
 The attachment migration deletes existing `kn_document_files` and `kn_document_links` rows without transferring them. Back up any needed data before upgrading; rolling back recreates empty tables. Uploaded files on disk are not deleted. Draft or rejected revisions can be assigned a file or URL again; for published revisions, create and publish a new revision with its content.
+
+The question-bank migration embeds existing questions and answer options in each bank, preserving their IDs and existing attempt snapshots. Back up the database before upgrading: the migration cannot be rolled back; restore the backup instead.
 
 The host panel providers should discover resources from:
 
@@ -51,9 +53,9 @@ Knowledge stores no approval rows of its own. Pinta/Packstub owns workflow defin
 1. Create a document and its revision.
 2. Attach one file or specify an HTTP(S) URL.
 3. Submit through Pinta, approve, and publish the exact revision.
-4. Create a question bank for that revision; add questions and answer options; activate the bank.
+4. Create a question bank for that revision; use the nested repeaters to add questions and answer options, optionally selecting a picture for each question; activate the bank.
 5. Create an active qualification test and attach revision-specific materials.
-6. Staff starts a quiz. The package randomly selects questions within each material's limit and freezes question, option, answer-key, points and passing-score snapshots.
+6. Staff starts a quiz. The package randomly selects questions within each material's limit and freezes question, picture reference, option, answer-key, points and passing-score snapshots. Pictures are served from the Picture Database disk and must remain available there.
 7. Submission is graded by exact option-set match. The attempt keeps its immutable audit snapshot.
 8. A passed attempt can be projected as `QualificationTestResult` and personnel capability data for MES.
 
