@@ -35,6 +35,7 @@ final class EmbeddedQuestionBankTest extends TestCase
         $container = new Container;
         $this->manager = new Manager($container);
         $this->manager->addConnection(['driver' => 'sqlite', 'database' => ':memory:', 'prefix' => '', 'foreign_key_constraints' => true]);
+
         $container->instance('db', $this->manager->getDatabaseManager());
         $container->instance('db.schema', $this->manager->getConnection()->getSchemaBuilder());
         $container->instance('events', new Dispatcher($container));
@@ -124,6 +125,7 @@ final class EmbeddedQuestionBankTest extends TestCase
         $db->table('org_units')->insert(['id' => 1]);
         $migration = require __DIR__.'/../../database/migrations/0002_01_01_000406_embed_questions_in_question_banks.php';
         $migration->up();
+
         $questions = [
             [
                 'id' => 'question', 'type' => 'single_choice', 'prompt' => 'Original', 'image' => 'pictures/example.webp',
@@ -176,8 +178,8 @@ final class EmbeddedQuestionBankTest extends TestCase
         try {
             (new BuildQualificationAttempt)->handle($test, $staff);
             self::fail('Questions without a correct option must be rejected.');
-        } catch (RuntimeException $exception) {
-            self::assertStringContainsString('at least one correct option', $exception->getMessage());
+        } catch (RuntimeException $runtimeException) {
+            self::assertStringContainsString('at least one correct option', $runtimeException->getMessage());
         }
         self::assertSame(2, $test->attempts()->count());
 
@@ -186,8 +188,8 @@ final class EmbeddedQuestionBankTest extends TestCase
         try {
             (new BuildQualificationAttempt)->handle($test, $staff);
             self::fail('Banks without active questions must be rejected.');
-        } catch (RuntimeException $exception) {
-            self::assertStringContainsString('no selectable questions', $exception->getMessage());
+        } catch (RuntimeException $runtimeException) {
+            self::assertStringContainsString('no selectable questions', $runtimeException->getMessage());
         }
         self::assertSame(2, $test->attempts()->count());
     }

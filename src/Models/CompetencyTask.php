@@ -19,8 +19,8 @@ class CompetencyTask extends Model
 
     protected static function booted(): void
     {
-        static::updating(fn () => throw new RuntimeException('Competency tasks cannot be modified without a controlled workflow.'));
-        static::deleting(fn () => throw new RuntimeException('Competency tasks cannot be deleted.'));
+        static::updating(fn (): never => throw new RuntimeException('Competency tasks cannot be modified without a controlled workflow.'));
+        static::deleting(fn (): never => throw new RuntimeException('Competency tasks cannot be deleted.'));
     }
 
     protected function casts(): array

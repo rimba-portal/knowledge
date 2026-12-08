@@ -21,6 +21,7 @@ use Rimba\Knowledge\Actions\SuspendStaffCertification;
 use Rimba\Knowledge\Enums\CertificationStatus;
 use Rimba\Knowledge\Events\WorkAuthorizationChanged;
 use Rimba\Knowledge\Models\CertificationScheme;
+use Rimba\Knowledge\Models\CompetencyTask;
 use Rimba\Knowledge\Services\CertificationRequirementEvaluator;
 use RuntimeException;
 
@@ -42,7 +43,8 @@ final class CertificationTest extends TestCase
         $this->previousContainer = Container::getInstance();
         Container::setInstance($container);
         $dispatcher = new Dispatcher($container);
-        $dispatcher->setTransactionManagerResolver(fn () => null);
+        $dispatcher->setTransactionManagerResolver(fn (): null => null);
+
         $container->instance('events', $dispatcher);
         $this->manager = new Manager($container);
         $this->manager->addConnection(['driver' => 'sqlite', 'database' => ':memory:', 'foreign_key_constraints' => true]);
@@ -295,16 +297,16 @@ final class CertificationTest extends TestCase
         try {
             $action->handle($issued, 'process', 'd40f1c47-8a33-40a5-a274-4b9d1c2a2586', 2, 'Approval');
             self::fail('Mismatched scope must be rejected.');
-        } catch (RuntimeException $exception) {
-            self::assertStringContainsString('matching scope', $exception->getMessage());
+        } catch (RuntimeException $runtimeException) {
+            self::assertStringContainsString('matching scope', $runtimeException->getMessage());
         }
         $authorization = $action->handle($issued, 'process', $scope, 2, 'Production approval');
         self::assertTrue($authorization->isActive());
         try {
             $action->handle($issued, 'process', $scope, 2, 'Duplicate');
             self::fail('Duplicate active authorizations must be rejected.');
-        } catch (RuntimeException $exception) {
-            self::assertStringContainsString('already has an active', $exception->getMessage());
+        } catch (RuntimeException $runtimeException) {
+            self::assertStringContainsString('already has an active', $runtimeException->getMessage());
         }
         $suspended = (new SuspendStaffCertification)->handle($issued, 2, 'critical_misoperation');
         self::assertSame(CertificationStatus::Suspended, $suspended->status);
@@ -339,12 +341,12 @@ final class CertificationTest extends TestCase
         try {
             $trigger->handle($issued, 'long_absence', 2, absenceDays: 29);
             self::fail('An absence below the threshold must not trigger the workflow.');
-        } catch (RuntimeException $exception) {
-            self::assertStringContainsString('threshold', $exception->getMessage());
+        } catch (RuntimeException $runtimeException) {
+            self::assertStringContainsString('threshold', $runtimeException->getMessage());
         }
         self::assertTrue($authorization->refresh()->isActive());
         $tasks = $trigger->handle($issued, 'long_absence', 2, absenceDays: 30);
-        self::assertSame(['refresher', 'reassessment'], array_map(fn ($task) => $task->action, $tasks));
+        self::assertSame(['refresher', 'reassessment'], array_map(fn (CompetencyTask $task) => $task->action, $tasks));
         self::assertFalse($authorization->refresh()->isActive());
         self::assertSame('long_absence', $issued->events()->where('event_type', 'suspended')->firstOrFail()->reason_code);
         self::assertSame(30, $tasks[0]->metadata['absence_days']);
@@ -360,7 +362,7 @@ final class CertificationTest extends TestCase
         $issued = (new IssueStaffCertification(new CertificationRequirementEvaluator))->handle($scheme, 1, scopeType: 'process', scopeUuid: $scope);
         $authorization = (new ActivateWorkAuthorization)->handle($issued, 'process', $scope, 2, 'Approval');
         $tasks = (new ProcessCompetencyTrigger)->handle($issued, 'critical_misoperation', 2);
-        self::assertSame(['retraining', 'reassessment'], array_map(fn ($task) => $task->action, $tasks));
+        self::assertSame(['retraining', 'reassessment'], array_map(fn (CompetencyTask $task) => $task->action, $tasks));
         self::assertFalse($authorization->refresh()->isActive());
         self::assertSame('critical_misoperation', $issued->events()->where('event_type', 'suspended')->firstOrFail()->reason_code);
     }

@@ -6,6 +6,7 @@ namespace Rimba\Knowledge\Http\UI\Staff\Resources\QualificationTests\Pages;
 
 use Filament\Resources\Pages\Concerns\InteractsWithRecord;
 use Filament\Resources\Pages\Page;
+use Livewire\Attributes\Computed;
 use Rimba\Knowledge\Actions\BuildQualificationAttempt;
 use Rimba\Knowledge\Actions\GradeQualificationAttempt;
 use Rimba\Knowledge\Contracts\CurrentStaffResolver;
@@ -43,7 +44,8 @@ final class TakeQualificationTest extends Page
         $this->responses = [];
     }
 
-    public function getAttemptProperty(): ?QualificationAttempt
+    #[Computed]
+    public function attempt(): ?QualificationAttempt
     {
         return $this->attemptId ? QualificationAttempt::query()->with('answers')->find($this->attemptId) : null;
     }

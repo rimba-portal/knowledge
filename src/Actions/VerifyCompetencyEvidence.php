@@ -8,9 +8,9 @@ use Illuminate\Support\Facades\DB;
 use Rimba\Knowledge\Models\CompetencyEvidence;
 use Rimba\Knowledge\Services\CompetencyEvidenceValidator;
 
-final class VerifyCompetencyEvidence
+final readonly class VerifyCompetencyEvidence
 {
-    public function __construct(private readonly CompetencyEvidenceValidator $validator) {}
+    public function __construct(private CompetencyEvidenceValidator $validator) {}
 
     public function handle(CompetencyEvidence $evidence, int $verifierId): CompetencyEvidence
     {

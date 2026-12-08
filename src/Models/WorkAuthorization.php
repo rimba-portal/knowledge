@@ -38,7 +38,7 @@ class WorkAuthorization extends Model
                 throw new RuntimeException('Authorization details and snapshots are immutable.');
             }
         });
-        static::deleting(fn () => throw new RuntimeException('Work authorization history cannot be deleted.'));
+        static::deleting(fn (): never => throw new RuntimeException('Work authorization history cannot be deleted.'));
     }
 
     protected function casts(): array

@@ -64,7 +64,7 @@ final class DocumentRevisionContentTest extends TestCase
         {
             public ?string $diskName = null;
 
-            public function __construct(private object $disk) {}
+            public function __construct(private readonly object $disk) {}
 
             public function disk(string $name): object
             {

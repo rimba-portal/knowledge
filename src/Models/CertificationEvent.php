@@ -19,8 +19,8 @@ class CertificationEvent extends Model
 
     protected static function booted(): void
     {
-        static::updating(fn () => throw new RuntimeException('Certification events are append-only.'));
-        static::deleting(fn () => throw new RuntimeException('Certification events are append-only.'));
+        static::updating(fn (): never => throw new RuntimeException('Certification events are append-only.'));
+        static::deleting(fn (): never => throw new RuntimeException('Certification events are append-only.'));
     }
 
     protected function casts(): array

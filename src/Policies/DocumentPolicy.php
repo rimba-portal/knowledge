@@ -8,9 +8,9 @@ use App\Models\User;
 use Rimba\Knowledge\Models\Document;
 use Rimba\Knowledge\Services\KnowledgeAccessibility;
 
-final class DocumentPolicy
+final readonly class DocumentPolicy
 {
-    public function __construct(private readonly KnowledgeAccessibility $knowledgeAccessibility) {}
+    public function __construct(private KnowledgeAccessibility $knowledgeAccessibility) {}
 
     public function before(User $user): ?bool
     {

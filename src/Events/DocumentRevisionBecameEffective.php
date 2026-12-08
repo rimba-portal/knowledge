@@ -8,10 +8,10 @@ use Illuminate\Foundation\Events\Dispatchable;
 use Illuminate\Queue\SerializesModels;
 use Rimba\Knowledge\Models\DocumentRevision;
 
-final class DocumentRevisionBecameEffective
+final readonly class DocumentRevisionBecameEffective
 {
     use Dispatchable;
     use SerializesModels;
 
-    public function __construct(public readonly DocumentRevision $revision) {}
+    public function __construct(public DocumentRevision $revision) {}
 }

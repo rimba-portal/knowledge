@@ -42,7 +42,7 @@ class CompetencyEvidence extends Model
                 }
             }
         });
-        static::deleting(fn () => throw new RuntimeException('Evidence history cannot be deleted.'));
+        static::deleting(fn (): never => throw new RuntimeException('Evidence history cannot be deleted.'));
     }
 
     protected function casts(): array

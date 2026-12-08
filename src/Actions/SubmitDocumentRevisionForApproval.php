@@ -10,9 +10,9 @@ use Rimba\Knowledge\Enums\RevisionStatus;
 use Rimba\Knowledge\Models\DocumentRevision;
 use RuntimeException;
 
-final class SubmitDocumentRevisionForApproval
+final readonly class SubmitDocumentRevisionForApproval
 {
-    public function __construct(private readonly DocumentRevisionApprovalGateway $documentRevisionApprovalGateway) {}
+    public function __construct(private DocumentRevisionApprovalGateway $documentRevisionApprovalGateway) {}
 
     public function handle(DocumentRevision $revision): DocumentRevision
     {

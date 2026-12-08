@@ -19,7 +19,7 @@ class CertificationRequirement extends Model
 
     public static function seedMappings(): array
     {
-        return ['target_ref' => [SeedReferences::class, 'target']];
+        return ['target_ref' => SeedReferences::target(...)];
     }
 
     protected function casts(): array

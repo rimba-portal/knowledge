@@ -24,8 +24,8 @@ final class SeedReferences
             $revision = DocumentRevision::query()
                 ->whereHas('document', fn ($query) => $query->where('code', $value['document_code']))
                 ->where('revision_code', $value['revision_code'])->sole();
-        } catch (Throwable $exception) {
-            throw new RuntimeException('document_revision_ref lookup failed or was ambiguous: '.json_encode($value), 0, $exception);
+        } catch (Throwable $throwable) {
+            throw new RuntimeException('document_revision_ref lookup failed or was ambiguous: '.json_encode($value), 0, $throwable);
         }
 
         return ['document_revision_id' => $revision->getKey()];
@@ -45,8 +45,8 @@ final class SeedReferences
 
         try {
             $target = $types[$value['kind']]::query()->where('code', $value['code'])->sole();
-        } catch (Throwable $exception) {
-            throw new RuntimeException('target_ref lookup failed or was ambiguous: '.json_encode($value), 0, $exception);
+        } catch (Throwable $throwable) {
+            throw new RuntimeException('target_ref lookup failed or was ambiguous: '.json_encode($value), 0, $throwable);
         }
 
         return ['target_uuid' => $target->getKey()];

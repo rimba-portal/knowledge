@@ -11,9 +11,9 @@ use Rimba\Knowledge\Models\QualificationAttempt;
 use Rimba\Knowledge\Services\ScoreCalculator;
 use RuntimeException;
 
-final class GradeQualificationAttempt
+final readonly class GradeQualificationAttempt
 {
-    public function __construct(private readonly ScoreCalculator $scoreCalculator) {}
+    public function __construct(private ScoreCalculator $scoreCalculator) {}
 
     /** @param array<string, mixed> $responses */
     public function handle(QualificationAttempt $attempt, array $responses): QualificationAttempt
@@ -32,7 +32,7 @@ final class GradeQualificationAttempt
                     $selected = (array) $raw;
                 }
 
-                $selected = array_values(array_filter(array_map('strval', $selected)));
+                $selected = array_values(array_filter(array_map(strval(...), $selected)));
                 $allowed = collect($answer->options_snapshot)->pluck('id')->map('strval')->all();
                 if (array_diff($selected, $allowed) !== []) {
                     throw new RuntimeException('A submitted answer contains an option outside the frozen question snapshot.');

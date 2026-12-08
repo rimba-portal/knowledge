@@ -42,7 +42,7 @@ final class ProcessCompetencyTrigger
                 && ($certification->expires_at === null || $certification->expires_at->isFuture())) {
                 throw new RuntimeException('Recertification is not yet overdue.');
             } elseif ($trigger === 'failed_recertification') {
-                $attempt = $failedAttempt === null ? null : QualificationAttempt::query()->lockForUpdate()->find($failedAttempt->getKey());
+                $attempt = $failedAttempt instanceof QualificationAttempt ? QualificationAttempt::query()->lockForUpdate()->find($failedAttempt->getKey()) : null;
                 if ($attempt === null || $attempt->staff_id !== $certification->staff_id
                     || $attempt->status !== AttemptStatus::Submitted || $attempt->passed !== false
                     || $attempt->submitted_at === null || $attempt->submitted_at->lessThan($certification->issued_at)

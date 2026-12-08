@@ -13,9 +13,9 @@ use Rimba\Knowledge\Models\StaffCertification;
 use Rimba\Knowledge\Services\CertificationRequirementEvaluator;
 use RuntimeException;
 
-final class IssueStaffCertification
+final readonly class IssueStaffCertification
 {
-    public function __construct(private readonly CertificationRequirementEvaluator $certificationRequirementEvaluator) {}
+    public function __construct(private CertificationRequirementEvaluator $certificationRequirementEvaluator) {}
 
     public function handle(
         CertificationScheme $scheme,

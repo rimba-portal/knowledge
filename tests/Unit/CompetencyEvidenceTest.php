@@ -34,6 +34,7 @@ final class CompetencyEvidenceTest extends TestCase
         $container = new Container;
         $this->db = new Manager($container);
         $this->db->addConnection(['driver' => 'sqlite', 'database' => ':memory:', 'foreign_key_constraints' => true]);
+
         $container->instance('db', $this->db->getDatabaseManager());
         $container->instance('db.schema', $this->db->getConnection()->getSchemaBuilder());
         Facade::setFacadeApplication($container);
@@ -94,14 +95,14 @@ final class CompetencyEvidenceTest extends TestCase
         try {
             $this->db->getConnection()->transaction(fn () => $evidence->approvals()->firstOrFail()->update(['decision' => 'rejected']));
             self::fail('Verified approvals must be immutable.');
-        } catch (RuntimeException $exception) {
-            self::assertStringContainsString('immutable', $exception->getMessage());
+        } catch (RuntimeException $runtimeException) {
+            self::assertStringContainsString('immutable', $runtimeException->getMessage());
         }
         try {
             $this->db->getConnection()->transaction(fn () => $stale->update(['result' => 'fail']));
             self::fail('A stale evidence instance must not modify verified evidence.');
-        } catch (RuntimeException $exception) {
-            self::assertStringContainsString('immutable', $exception->getMessage());
+        } catch (RuntimeException $runtimeException) {
+            self::assertStringContainsString('immutable', $runtimeException->getMessage());
         }
         $snapshot = $evidence->evidence_snapshot;
         $evidence = (new VoidCompetencyEvidence)->handle($evidence, 4, 'Correction required');
@@ -199,8 +200,8 @@ final class CompetencyEvidenceTest extends TestCase
         try {
             $this->verify($evidence);
             self::fail('Evidence should not verify.');
-        } catch (RuntimeException $exception) {
-            self::assertStringContainsString($message, $exception->getMessage());
+        } catch (RuntimeException $runtimeException) {
+            self::assertStringContainsString($message, $runtimeException->getMessage());
         }
     }
 }

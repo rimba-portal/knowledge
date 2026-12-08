@@ -25,7 +25,7 @@ class ModuleDocument extends Model
 
     public static function seedMappings(): array
     {
-        return ['document_revision_ref' => [SeedReferences::class, 'documentRevision']];
+        return ['document_revision_ref' => SeedReferences::documentRevision(...)];
     }
 
     protected function casts(): array

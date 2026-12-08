@@ -10,7 +10,7 @@ final class ScoreCalculator
     public function isExactMatch(array $selected, array $correct): bool
     {
         $normalize = static function (array $values): array {
-            $values = array_values(array_unique(array_map('strval', $values)));
+            $values = array_values(array_unique(array_map(strval(...), $values)));
             sort($values);
 
             return $values;

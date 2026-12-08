@@ -39,6 +39,7 @@ final class JsonCatalogueSeedTest extends TestCase
         $container->instance('config', new Repository(['bites.model_scan_paths' => [__DIR__.'/../../src/Models']]));
         $this->manager = new Manager($container);
         $this->manager->addConnection(['driver' => 'sqlite', 'database' => ':memory:', 'foreign_key_constraints' => true]);
+
         $container->instance('db', $this->manager->getDatabaseManager());
         $container->instance('db.schema', $this->manager->getConnection()->getSchemaBuilder());
         $container->instance('files', new Filesystem);
@@ -121,8 +122,8 @@ final class JsonCatalogueSeedTest extends TestCase
         try {
             (new IssueStaffCertification(new CertificationRequirementEvaluator))->handle($scheme, 1, scopeType: $scheme->scope_type, scopeUuid: $scheme->scope_uuid);
             self::fail('Unsupported evidence requirements must block issuance.');
-        } catch (RuntimeException $exception) {
-            self::assertStringContainsString('Unknown required certification requirement type', $exception->getMessage());
+        } catch (RuntimeException $runtimeException) {
+            self::assertStringContainsString('Unknown required certification requirement type', $runtimeException->getMessage());
         }
         self::assertSame(0, $this->manager->table('kn_staff_certifications')->count());
     }
@@ -138,11 +139,11 @@ final class JsonCatalogueSeedTest extends TestCase
         try {
             (new JsonSeedThruModel($this->directory))->run();
             self::fail('Missing relation must fail.');
-        } catch (RuntimeException $exception) {
-            self::assertStringContainsString('020_documents.json', $exception->getMessage());
-            self::assertStringContainsString('row 2', $exception->getMessage());
-            self::assertStringContainsString('orgUnit', $exception->getMessage());
-            self::assertStringContainsString('MISSING', $exception->getMessage());
+        } catch (RuntimeException $runtimeException) {
+            self::assertStringContainsString('020_documents.json', $runtimeException->getMessage());
+            self::assertStringContainsString('row 2', $runtimeException->getMessage());
+            self::assertStringContainsString('orgUnit', $runtimeException->getMessage());
+            self::assertStringContainsString('MISSING', $runtimeException->getMessage());
         }
         self::assertSame(0, $this->manager->table('kn_documents')->count());
 
@@ -150,9 +151,9 @@ final class JsonCatalogueSeedTest extends TestCase
         try {
             (new JsonSeedThruModel($this->directory))->run();
             self::fail('Ambiguous relation must fail.');
-        } catch (RuntimeException $exception) {
-            self::assertStringContainsString('row 1', $exception->getMessage());
-            self::assertStringContainsString('ambiguous', $exception->getMessage());
+        } catch (RuntimeException $runtimeException) {
+            self::assertStringContainsString('row 1', $runtimeException->getMessage());
+            self::assertStringContainsString('ambiguous', $runtimeException->getMessage());
         }
         self::assertSame(0, $this->manager->table('kn_documents')->count());
     }
