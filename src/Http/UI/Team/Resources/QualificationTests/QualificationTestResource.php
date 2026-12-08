@@ -51,6 +51,7 @@ class QualificationTestResource extends Resource
                 TextInput::make('passing_score')->numeric()->minValue(0)->maxValue(100)->suffix('%')->required(),
                 TextInput::make('question_limit')->numeric()->minValue(1),
                 TextInput::make('attempt_limit')->numeric()->minValue(1),
+                TextInput::make('minimum_score_for_retry')->numeric()->minValue(0)->maxValue(100)->suffix('%'),
                 TextInput::make('validity_days')->numeric()->minValue(1)->suffix('days'),
             ])->columns(4),
             Section::make('Ownership')->schema([
@@ -87,6 +88,7 @@ class QualificationTestResource extends Resource
                 TextEntry::make('passing_score')->label('Passing score')->suffix('%'),
                 TextEntry::make('question_limit')->label('Question limit')->placeholder('All available'),
                 TextEntry::make('attempt_limit')->label('Attempt limit')->placeholder('Unlimited'),
+                TextEntry::make('minimum_score_for_retry')->label('Minimum retry score')->suffix('%')->placeholder('Not configured'),
                 TextEntry::make('validity_days')->label('Validity')->suffix(' days')->placeholder('No expiry'),
             ])->columns(4),
         ]);

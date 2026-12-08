@@ -31,6 +31,10 @@ final class CertificationRequirementEvaluator
         $configuration = $requirement->configuration ?? [];
         $evidence = null;
 
+        if ($type === null && $requirement->is_required) {
+            throw new RuntimeException('Unknown required certification requirement type for '.$requirement->name.': '.$requirement->type);
+        }
+
         if ($type !== null && ($requirement->target_uuid === null || $requirement->target_uuid === '')) {
             throw new RuntimeException('A certification requirement must identify its target: '.$requirement->name);
         }

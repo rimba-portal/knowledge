@@ -10,11 +10,16 @@ use Illuminate\Database\Capsule\Manager;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\QueryException;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Events\Dispatcher;
 use Illuminate\Support\Facades\Facade;
 use Illuminate\Support\Facades\Schema;
 use PHPUnit\Framework\TestCase;
+use Rimba\Knowledge\Actions\ActivateWorkAuthorization;
 use Rimba\Knowledge\Actions\IssueStaffCertification;
+use Rimba\Knowledge\Actions\ProcessCompetencyTrigger;
+use Rimba\Knowledge\Actions\SuspendStaffCertification;
 use Rimba\Knowledge\Enums\CertificationStatus;
+use Rimba\Knowledge\Events\WorkAuthorizationChanged;
 use Rimba\Knowledge\Models\CertificationScheme;
 use Rimba\Knowledge\Services\CertificationRequirementEvaluator;
 use RuntimeException;
@@ -25,11 +30,20 @@ final class CertificationTest extends TestCase
 
     private mixed $previousResolver;
 
+    private mixed $previousDispatcher;
+
+    private Container $previousContainer;
+
     protected function setUp(): void
     {
         parent::setUp();
 
         $container = new Container;
+        $this->previousContainer = Container::getInstance();
+        Container::setInstance($container);
+        $dispatcher = new Dispatcher($container);
+        $dispatcher->setTransactionManagerResolver(fn () => null);
+        $container->instance('events', $dispatcher);
         $this->manager = new Manager($container);
         $this->manager->addConnection(['driver' => 'sqlite', 'database' => ':memory:', 'foreign_key_constraints' => true]);
 
@@ -37,6 +51,9 @@ final class CertificationTest extends TestCase
         $container->instance('db.schema', $this->manager->getConnection()->getSchemaBuilder());
         Facade::setFacadeApplication($container);
         $this->previousResolver = Model::getConnectionResolver();
+        $this->previousDispatcher = Model::getEventDispatcher();
+        $this->manager->setEventDispatcher($dispatcher);
+        Model::clearBootedModels();
         $this->manager->setAsGlobal();
         $this->manager->bootEloquent();
         CarbonImmutable::setTestNow('2026-01-01 12:00:00');
@@ -65,6 +82,13 @@ final class CertificationTest extends TestCase
         });
         $migration = require __DIR__.'/../../database/migrations/0002_01_01_000405_create_knowledge_certification_tables.php';
         $migration->up();
+        Schema::create('kn_qualification_tests', fn (Blueprint $table) => $table->uuid('id')->primary());
+        $migration = require __DIR__.'/../../database/migrations/0002_01_01_000407_add_competency_catalogue_fields.php';
+        $migration->up();
+        $migration = require __DIR__.'/../../database/migrations/0002_01_01_000409_create_authorization_and_history_tables.php';
+        $migration->up();
+        $migration = require __DIR__.'/../../database/migrations/0002_01_01_000410_create_competency_tasks.php';
+        $migration->up();
         $this->manager->table('staff')->insert([['id' => 1], ['id' => 2]]);
         $this->manager->table('org_units')->insert(['id' => 1]);
         $this->manager->table('job_roles')->insert([['id' => 1], ['id' => 2]]);
@@ -75,11 +99,18 @@ final class CertificationTest extends TestCase
         CarbonImmutable::setTestNow();
         Facade::clearResolvedInstances();
         Facade::setFacadeApplication(null);
+        Model::clearBootedModels();
+        if ($this->previousDispatcher === null) {
+            Model::unsetEventDispatcher();
+        } else {
+            Model::setEventDispatcher($this->previousDispatcher);
+        }
         if ($this->previousResolver === null) {
             Model::unsetConnectionResolver();
         } else {
             Model::setConnectionResolver($this->previousResolver);
         }
+        Container::setInstance($this->previousContainer);
 
         parent::tearDown();
     }
@@ -226,6 +257,112 @@ final class CertificationTest extends TestCase
         } catch (RuntimeException $runtimeException) {
             self::assertStringContainsString('cannot be deleted', $runtimeException->getMessage());
         }
+    }
+
+    public function test_calendar_validity_and_level_are_snapshotted(): void
+    {
+        CarbonImmutable::setTestNow('2026-08-31 12:00:00');
+        $scheme = $this->scheme(['competency_level' => 2, 'validity_value' => 6, 'validity_unit' => 'months']);
+        $certification = (new IssueStaffCertification(new CertificationRequirementEvaluator))->handle($scheme, 1);
+        self::assertSame('2027-02-28', $certification->expires_at->toDateString());
+        self::assertSame(2, $certification->competency_level);
+        self::assertSame(6, $certification->validity_value);
+        self::assertSame('months', $certification->validity_unit);
+
+        $scheme->update(['validity_value' => 12]);
+        $annual = (new IssueStaffCertification(new CertificationRequirementEvaluator))->handle($scheme, 1);
+        self::assertSame('2027-08-31', $annual->expires_at->toDateString());
+        self::assertSame(6, $certification->validity_value);
+
+        $certification->competency_level = 3;
+        $this->expectExceptionMessage('snapshot');
+        $certification->save();
+    }
+
+    public function test_independent_authorization_is_separate_and_suspension_blocks_it(): void
+    {
+        $scope = 'd40f1c47-8a33-40a5-a274-4b9d1c2a2585';
+        $scheme = $this->scheme([
+            'scope_type' => 'process', 'scope_uuid' => $scope, 'competency_level' => 2,
+            'validity_days' => 30, 'metadata' => ['independent_work_minimum_level' => 2],
+        ]);
+        $issued = (new IssueStaffCertification(new CertificationRequirementEvaluator))->handle($scheme, 1, scopeType: 'process', scopeUuid: $scope);
+        $events = [];
+        Container::getInstance()->make('events')->listen(WorkAuthorizationChanged::class, function (WorkAuthorizationChanged $event) use (&$events): void {
+            $events[] = $event->payload;
+        });
+        $action = new ActivateWorkAuthorization;
+        try {
+            $action->handle($issued, 'process', 'd40f1c47-8a33-40a5-a274-4b9d1c2a2586', 2, 'Approval');
+            self::fail('Mismatched scope must be rejected.');
+        } catch (RuntimeException $exception) {
+            self::assertStringContainsString('matching scope', $exception->getMessage());
+        }
+        $authorization = $action->handle($issued, 'process', $scope, 2, 'Production approval');
+        self::assertTrue($authorization->isActive());
+        try {
+            $action->handle($issued, 'process', $scope, 2, 'Duplicate');
+            self::fail('Duplicate active authorizations must be rejected.');
+        } catch (RuntimeException $exception) {
+            self::assertStringContainsString('already has an active', $exception->getMessage());
+        }
+        $suspended = (new SuspendStaffCertification)->handle($issued, 2, 'critical_misoperation');
+        self::assertSame(CertificationStatus::Suspended, $suspended->status);
+        self::assertFalse($authorization->refresh()->isActive());
+        self::assertSame('suspended', $authorization->status);
+        self::assertSame(['active', 'suspended'], array_column($events, 'status'));
+        self::assertSame(['issued', 'suspended'], $suspended->events()->orderBy('created_at')->orderBy('event_type')->pluck('event_type')->all());
+    }
+
+    public function test_level_one_cannot_authorize_independent_work(): void
+    {
+        $scope = 'd40f1c47-8a33-40a5-a274-4b9d1c2a2585';
+        $scheme = $this->scheme([
+            'scope_type' => 'process', 'scope_uuid' => $scope, 'competency_level' => 1,
+            'metadata' => ['independent_work_minimum_level' => 2],
+        ]);
+        $issued = (new IssueStaffCertification(new CertificationRequirementEvaluator))->handle($scheme, 1, scopeType: 'process', scopeUuid: $scope);
+        $this->expectExceptionMessage('sufficiently qualified');
+        (new ActivateWorkAuthorization)->handle($issued, 'process', $scope, 2, 'Approval');
+    }
+
+    public function test_long_absence_at_configured_threshold_blocks_work_and_creates_tasks(): void
+    {
+        $scope = 'd40f1c47-8a33-40a5-a274-4b9d1c2a2585';
+        $scheme = $this->scheme([
+            'scope_type' => 'process', 'scope_uuid' => $scope, 'competency_level' => 2,
+            'metadata' => ['independent_work_minimum_level' => 2, 'long_absence_threshold_days' => 30],
+        ]);
+        $issued = (new IssueStaffCertification(new CertificationRequirementEvaluator))->handle($scheme, 1, scopeType: 'process', scopeUuid: $scope);
+        $authorization = (new ActivateWorkAuthorization)->handle($issued, 'process', $scope, 2, 'Production approval');
+        $trigger = new ProcessCompetencyTrigger;
+        try {
+            $trigger->handle($issued, 'long_absence', 2, absenceDays: 29);
+            self::fail('An absence below the threshold must not trigger the workflow.');
+        } catch (RuntimeException $exception) {
+            self::assertStringContainsString('threshold', $exception->getMessage());
+        }
+        self::assertTrue($authorization->refresh()->isActive());
+        $tasks = $trigger->handle($issued, 'long_absence', 2, absenceDays: 30);
+        self::assertSame(['refresher', 'reassessment'], array_map(fn ($task) => $task->action, $tasks));
+        self::assertFalse($authorization->refresh()->isActive());
+        self::assertSame('long_absence', $issued->events()->where('event_type', 'suspended')->firstOrFail()->reason_code);
+        self::assertSame(30, $tasks[0]->metadata['absence_days']);
+    }
+
+    public function test_critical_misoperation_suspends_work_and_records_retraining(): void
+    {
+        $scope = 'd40f1c47-8a33-40a5-a274-4b9d1c2a2585';
+        $scheme = $this->scheme([
+            'scope_type' => 'process', 'scope_uuid' => $scope, 'competency_level' => 2,
+            'metadata' => ['independent_work_minimum_level' => 2],
+        ]);
+        $issued = (new IssueStaffCertification(new CertificationRequirementEvaluator))->handle($scheme, 1, scopeType: 'process', scopeUuid: $scope);
+        $authorization = (new ActivateWorkAuthorization)->handle($issued, 'process', $scope, 2, 'Approval');
+        $tasks = (new ProcessCompetencyTrigger)->handle($issued, 'critical_misoperation', 2);
+        self::assertSame(['retraining', 'reassessment'], array_map(fn ($task) => $task->action, $tasks));
+        self::assertFalse($authorization->refresh()->isActive());
+        self::assertSame('critical_misoperation', $issued->events()->where('event_type', 'suspended')->firstOrFail()->reason_code);
     }
 
     private function scheme(array $attributes = []): CertificationScheme

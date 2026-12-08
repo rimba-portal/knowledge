@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Rimba\Knowledge\Support\SeedReferences;
 
 #[Table(name: 'kn_module_documents')]
 #[Fillable([
@@ -21,6 +22,11 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class ModuleDocument extends Model
 {
     use HasUuids;
+
+    public static function seedMappings(): array
+    {
+        return ['document_revision_ref' => [SeedReferences::class, 'documentRevision']];
+    }
 
     protected function casts(): array
     {

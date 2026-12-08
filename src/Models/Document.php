@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Rimba\Base\Contracts\AfterJsonSeed;
 use Rimba\Knowledge\Concerns\InteractsWithKnowledgeApplicabilities;
 use Rimba\Knowledge\Enums\DocumentStatus;
 use Rimba\Organization\Models\OrgTeam;
@@ -28,11 +29,24 @@ use Rimba\Organization\Models\OrgUnit;
     'status',
     'external_attributes',
 ])]
-class Document extends Model
+class Document extends Model implements AfterJsonSeed
 {
     use HasUuids;
     use InteractsWithKnowledgeApplicabilities;
     use SoftDeletes;
+
+    public static function seedMappings(): array
+    {
+        return ['current_revision_code' => fn ($value): array => []];
+    }
+
+    public function afterJsonSeed(array $payload): void
+    {
+        if (array_key_exists('current_revision_code', $payload)) {
+            $revision = $this->revisions()->where('revision_code', $payload['current_revision_code'])->sole();
+            $this->update(['current_revision_id' => $revision->getKey()]);
+        }
+    }
 
     protected function casts(): array
     {

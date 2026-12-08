@@ -18,20 +18,36 @@ final class BuildQualificationAttempt
 {
     public function handle(QualificationTest $test, Staff $staff): QualificationAttempt
     {
-        if ($test->status !== LearningStatus::Active) {
-            throw new RuntimeException('Only active qualification tests can be attempted.');
-        }
-
-        if ($test->attempt_limit !== null && $test->attempts()->where('staff_id', $staff->getKey())->count() >= $test->attempt_limit) {
-            throw new RuntimeException('The attempt limit has been reached.');
-        }
-
         $staffUuid = (string) ($staff->uuid ?? '');
         if ($staffUuid === '') {
             throw new RuntimeException('The Staff record must expose a UUID for MES synchronization.');
         }
 
         return DB::transaction(function () use ($test, $staff, $staffUuid): QualificationAttempt {
+            $test = QualificationTest::query()->lockForUpdate()->findOrFail($test->getKey());
+            if ($test->status !== LearningStatus::Active) {
+                throw new RuntimeException('Only active qualification tests can be attempted.');
+            }
+
+            $attempts = $test->attempts()->where('staff_id', $staff->getKey());
+            if ($test->attempt_limit !== null && (clone $attempts)->count() >= $test->attempt_limit) {
+                throw new RuntimeException('The attempt limit has been reached.');
+            }
+
+            if ($test->minimum_score_for_retry !== null) {
+                $minimum = (float) $test->minimum_score_for_retry;
+                if ($minimum < 0 || $minimum > 100) {
+                    throw new RuntimeException('The minimum retry score must be between 0 and 100.');
+                }
+
+                if ((clone $attempts)->where(fn ($query) => $query
+                    ->where('status', '!=', AttemptStatus::Submitted->value)
+                    ->orWhereNull('score')
+                    ->orWhere('score', '<', $minimum))->exists()) {
+                    throw new RuntimeException('The previous attempt must be submitted with at least the minimum retry score.');
+                }
+            }
+
             $qualificationAttempt = QualificationAttempt::query()->create([
                 'qualification_test_id' => $test->getKey(),
                 'staff_id' => $staff->getKey(),

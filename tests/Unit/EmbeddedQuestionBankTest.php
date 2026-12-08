@@ -52,6 +52,7 @@ final class EmbeddedQuestionBankTest extends TestCase
         Schema::create('org_teams', fn (Blueprint $table) => $table->id());
         $migration = require __DIR__.'/../../database/migrations/0002_01_01_000403_create_knowledge_qualification_tables.php';
         $migration->up();
+        Schema::table('kn_qualification_tests', fn (Blueprint $table) => $table->decimal('minimum_score_for_retry', 5, 2)->nullable());
         $this->previousContainer = Container::getInstance();
         Container::setInstance($container);
     }
@@ -189,5 +190,55 @@ final class EmbeddedQuestionBankTest extends TestCase
             self::assertStringContainsString('no selectable questions', $exception->getMessage());
         }
         self::assertSame(2, $test->attempts()->count());
+    }
+
+    public function test_configured_retry_requires_previous_submitted_score_and_respects_attempt_limit(): void
+    {
+        $db = $this->manager->getConnection();
+        $db->table('kn_document_revisions')->insert(['id' => 'revision']);
+        $db->table('org_units')->insert(['id' => 1]);
+        $migration = require __DIR__.'/../../database/migrations/0002_01_01_000406_embed_questions_in_question_banks.php';
+        $migration->up();
+        QuestionBank::query()->create([
+            'document_revision_id' => 'revision', 'name' => 'Bank', 'status' => 'active',
+            'questions' => [[
+                'id' => 'question', 'type' => 'single_choice', 'prompt' => 'Question',
+                'points' => 1, 'is_active' => true,
+                'options' => [
+                    ['id' => 'yes', 'answer' => 'Yes', 'is_correct' => true],
+                    ['id' => 'no', 'answer' => 'No', 'is_correct' => false],
+                ],
+            ]],
+        ]);
+        $test = QualificationTest::query()->create([
+            'code' => 'T', 'name' => 'Test', 'org_unit_id' => 1, 'status' => 'active',
+            'passing_score' => 100, 'attempt_limit' => 2, 'minimum_score_for_retry' => 85,
+        ]);
+        $test->materials()->create(['document_revision_id' => 'revision']);
+        foreach ([84, 85, 99] as $score) {
+            $staffId = $score;
+            $db->table('staff')->insert(['id' => $staffId, 'uuid' => "staff-{$staffId}"]);
+            $db->table('kn_qualification_attempts')->insert([
+                'id' => "attempt-{$staffId}", 'qualification_test_id' => $test->id, 'staff_id' => $staffId,
+                'staff_uuid' => "staff-{$staffId}", 'status' => 'submitted', 'score' => $score,
+                'passing_score_snapshot' => 100,
+            ]);
+            $staff = (new Staff)->forceFill(['id' => $staffId, 'uuid' => "staff-{$staffId}"]);
+            try {
+                $attempt = (new BuildQualificationAttempt)->handle($test, $staff);
+                self::assertGreaterThanOrEqual(85, $score);
+                $graded = (new GradeQualificationAttempt(new ScoreCalculator))->handle($attempt, ['question' => 'no']);
+                self::assertFalse($graded->passed);
+                try {
+                    (new BuildQualificationAttempt)->handle($test, $staff);
+                    self::fail('A third attempt must be blocked.');
+                } catch (RuntimeException $exception) {
+                    self::assertStringContainsString('attempt limit', $exception->getMessage());
+                }
+            } catch (RuntimeException $exception) {
+                self::assertSame(84, $score);
+                self::assertStringContainsString('minimum retry score', $exception->getMessage());
+            }
+        }
     }
 }

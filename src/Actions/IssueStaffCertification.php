@@ -51,7 +51,23 @@ final class IssueStaffCertification
                 throw new RuntimeException('Certification validity must be at least one day.');
             }
 
+            if ($scheme->competency_level !== null && ($scheme->competency_level < 1 || $scheme->competency_level > 4)) {
+                throw new RuntimeException('A certificate must have a competency level between 1 and 4.');
+            }
+            if (($scheme->validity_value === null) !== ($scheme->validity_unit === null)
+                || ($scheme->validity_value !== null && ($scheme->validity_value < 1 || ! in_array($scheme->validity_unit, ['days', 'months', 'years'], true)))) {
+                throw new RuntimeException('Certification validity requires a positive value and a unit of days, months, or years.');
+            }
+
             $at = now()->toImmutable();
+            $validityValue = $scheme->validity_value ?? $scheme->validity_days;
+            $validityUnit = $scheme->validity_unit ?? ($validityValue === null ? null : 'days');
+            $expiresAt = match ($validityUnit) {
+                'days' => $at->addDays($validityValue),
+                'months' => $at->addMonthsNoOverflow($validityValue),
+                'years' => $at->addYearsNoOverflow($validityValue),
+                default => null,
+            };
             $requirements = $this->certificationRequirementEvaluator->evaluate($scheme, $staffId, $at);
             foreach ($requirements as $requirement) {
                 if ($requirement['required'] && ! $requirement['satisfied']) {
@@ -59,7 +75,7 @@ final class IssueStaffCertification
                 }
             }
 
-            return StaffCertification::query()->create([
+            $certification = StaffCertification::query()->create([
                 'certification_scheme_id' => $scheme->getKey(),
                 'staff_id' => $staffId,
                 'job_role_id' => $jobRoleId,
@@ -68,10 +84,24 @@ final class IssueStaffCertification
                 'status' => CertificationStatus::Certified,
                 'issued_at' => $at,
                 'effective_at' => $at,
-                'expires_at' => $scheme->validity_days === null ? null : $at->addDays($scheme->validity_days),
+                'expires_at' => $expiresAt,
+                'competency_level' => $scheme->competency_level,
+                'validity_value' => $validityValue,
+                'validity_unit' => $validityUnit,
+                'authorization_policy_snapshot' => [
+                    'independent_work_minimum_level' => $scheme->metadata['independent_work_minimum_level'] ?? null,
+                    'work_authorization_required' => $scheme->work_authorization_required,
+                ],
                 'certified_by' => $certifiedBy,
                 'requirements_snapshot' => $requirements,
             ]);
+            $certification->events()->create([
+                'event_type' => 'issued',
+                'actor_id' => $certifiedBy,
+                'occurred_at' => $at,
+            ]);
+
+            return $certification;
         });
     }
 }
