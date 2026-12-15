@@ -38,17 +38,14 @@ final class CertificationTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-
         $container = new Container;
         $this->previousContainer = Container::getInstance();
         Container::setInstance($container);
         $dispatcher = new Dispatcher($container);
         $dispatcher->setTransactionManagerResolver(fn (): null => null);
-
         $container->instance('events', $dispatcher);
         $this->manager = new Manager($container);
         $this->manager->addConnection(['driver' => 'sqlite', 'database' => ':memory:', 'foreign_key_constraints' => true]);
-
         $container->instance('db', $this->manager->getDatabaseManager());
         $container->instance('db.schema', $this->manager->getConnection()->getSchemaBuilder());
         Facade::setFacadeApplication($container);
@@ -59,11 +56,9 @@ final class CertificationTest extends TestCase
         $this->manager->setAsGlobal();
         $this->manager->bootEloquent();
         CarbonImmutable::setTestNow('2026-01-01 12:00:00');
-
         foreach (['staff', 'org_units', 'org_teams', 'job_roles'] as $table) {
             Schema::create($table, fn (Blueprint $blueprint) => $blueprint->id());
         }
-
         Schema::create('kn_course_assignments', function (Blueprint $table): void {
             $table->uuid('id')->primary();
             $table->uuid('course_id');
@@ -113,7 +108,6 @@ final class CertificationTest extends TestCase
             Model::setConnectionResolver($this->previousResolver);
         }
         Container::setInstance($this->previousContainer);
-
         parent::tearDown();
     }
 
@@ -124,22 +118,18 @@ final class CertificationTest extends TestCase
             'name' => 'Course', 'type' => 'course_completion', 'target_uuid' => 'course', 'is_required' => true,
         ]);
         $issueStaffCertification = new IssueStaffCertification(new CertificationRequirementEvaluator);
-
         try {
             $issueStaffCertification->handle($scheme, 1);
             self::fail('An incomplete mandatory requirement must block issuance.');
         } catch (RuntimeException $runtimeException) {
             self::assertStringContainsString('Course', $runtimeException->getMessage());
         }
-
         self::assertSame(0, $this->manager->table('kn_staff_certifications')->count());
-
         $model->update(['is_required' => false]);
         $scheme->requirements()->create(['name' => 'Future evidence', 'type' => 'evidence_count', 'is_required' => false, 'sequence' => 1]);
         $staffCertification = $issueStaffCertification->handle($scheme, 1);
         self::assertSame(CertificationStatus::Certified, $staffCertification->status);
         self::assertFalse($staffCertification->requirements_snapshot[0]['satisfied']);
-
         $scheme->requirements()->where('type', 'evidence_count')->update(['is_required' => true]);
         $this->expectExceptionMessage('Future evidence');
         $issueStaffCertification->handle($scheme, 1);
@@ -172,7 +162,6 @@ final class CertificationTest extends TestCase
         } catch (RuntimeException $runtimeException) {
             self::assertStringContainsString('Exam', $runtimeException->getMessage());
         }
-
         $this->manager->table('kn_qualification_attempts')->insert([
             'id' => 'valid', 'qualification_test_id' => 'test', 'staff_id' => 1, 'status' => 'submitted',
             'passed' => true, 'score' => 95, 'passing_score_snapshot' => 80, 'submitted_at' => '2025-12-15', 'expires_at' => '2026-02-01',
@@ -202,7 +191,6 @@ final class CertificationTest extends TestCase
                 self::assertNotEmpty($exception->getMessage());
             }
         }
-
         $staffCertification = $issueStaffCertification->handle($scheme, 1, 1, 'process', $scope);
         self::assertSame($scope, $staffCertification->scope_uuid);
     }
@@ -217,7 +205,6 @@ final class CertificationTest extends TestCase
         } catch (RuntimeException $runtimeException) {
             self::assertStringContainsString('active', $runtimeException->getMessage());
         }
-
         $scheme->update(['status' => 'active']);
         $scheme->requirements()->create([
             'name' => 'Exam', 'type' => 'qualification_test', 'target_uuid' => 'test',
@@ -231,7 +218,6 @@ final class CertificationTest extends TestCase
     {
         $scheme = $this->scheme();
         (new IssueStaffCertification(new CertificationRequirementEvaluator))->handle($scheme, 1);
-
         foreach (['staff' => 1, 'kn_certification_schemes' => $scheme->getKey()] as $table => $id) {
             try {
                 $this->manager->table($table)->where('id', $id)->delete();
@@ -252,7 +238,6 @@ final class CertificationTest extends TestCase
         } catch (RuntimeException $runtimeException) {
             self::assertStringContainsString('snapshot', $runtimeException->getMessage());
         }
-
         try {
             $staffCertification->delete();
             self::fail('An issued certification cannot be deleted.');
@@ -270,12 +255,10 @@ final class CertificationTest extends TestCase
         self::assertSame(2, $certification->competency_level);
         self::assertSame(6, $certification->validity_value);
         self::assertSame('months', $certification->validity_unit);
-
         $scheme->update(['validity_value' => 12]);
         $annual = (new IssueStaffCertification(new CertificationRequirementEvaluator))->handle($scheme, 1);
         self::assertSame('2027-08-31', $annual->expires_at->toDateString());
         self::assertSame(6, $certification->validity_value);
-
         $certification->competency_level = 3;
         $this->expectExceptionMessage('snapshot');
         $certification->save();

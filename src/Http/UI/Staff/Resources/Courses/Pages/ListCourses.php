@@ -26,7 +26,6 @@ class ListCourses extends ListRecords
     public function getDefaultActiveTab(): string|int|null
     {
         $courseTypeCounts = $this->getCourseTypeCounts();
-
         foreach (CourseType::orderedCases() as $courseType) {
             if (($courseTypeCounts[$courseType->value] ?? 0) > 0) {
                 return $courseType->value;
@@ -40,7 +39,6 @@ class ListCourses extends ListRecords
     {
         $courseTypeCounts = $this->getCourseTypeCounts();
         $total = $courseTypeCounts->sum();
-
         $tabs = [
             'all' => Tab::make('All')
                 ->icon('heroicon-o-rectangle-stack')
@@ -52,17 +50,14 @@ class ListCourses extends ListRecords
                     ),
                 ),
         ];
-
         foreach (CourseType::orderedCases() as $courseType) {
             $count = (int) ($courseTypeCounts[$courseType->value] ?? 0);
-
             /*
              * Avoid showing tabs which have no courses.
              */
             if ($count === 0) {
                 continue;
             }
-
             $tabs[$courseType->value] = Tab::make($courseType->getLabel())
                 ->icon($courseType->getIcon())
                 ->badge($count)

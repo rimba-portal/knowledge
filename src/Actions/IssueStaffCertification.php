@@ -15,7 +15,7 @@ use RuntimeException;
 
 final readonly class IssueStaffCertification
 {
-    public function __construct(private CertificationRequirementEvaluator $certificationRequirementEvaluator) {}
+    public function __construct(private CertificationRequirementEvaluator $evaluator) {}
 
     public function handle(
         CertificationScheme $scheme,
@@ -26,80 +26,61 @@ final readonly class IssueStaffCertification
         ?int $certifiedBy = null,
     ): StaffCertification {
         return DB::transaction(function () use ($scheme, $staffId, $jobRoleId, $scopeType, $scopeUuid, $certifiedBy): StaffCertification {
-            $scheme = CertificationScheme::query()->lockForUpdate()->findOrFail($scheme->getKey());
+            // Serialize concurrent completion of two different badges for the same person.
+            $staff = DB::table('staff')->where('id', $staffId)->lockForUpdate()->first();
+            if ($staff === null) {
+                throw new RuntimeException('Unknown staff member.');
+            }
+            $scheme = CertificationScheme::query()->findOrFail($scheme->getKey());
             if ($scheme->status !== LearningStatus::Active) {
-                throw new RuntimeException('Only an active certification scheme can issue certifications.');
+                throw new RuntimeException('Only an active certification scheme can issue certificates.');
             }
-
-            if (($scopeType === null) !== ($scopeUuid === null) || ($scheme->scope_type === null) !== ($scheme->scope_uuid === null)) {
-                throw new RuntimeException('A certification scope must include both its type and UUID.');
+            if (($scopeType === null) !== ($scopeUuid === null)
+                || ($scheme->scope_type === null) !== ($scheme->scope_uuid === null)
+                || ($scopeType !== null && (trim($scopeType) === '' || ! Str::isUuid($scopeUuid)))
+                || ($scheme->scope_type !== null && ($scopeType !== $scheme->scope_type || $scopeUuid !== $scheme->scope_uuid))) {
+                throw new RuntimeException('Certificate scope must match the scheme scope.');
             }
-
-            if ($scopeType !== null && (trim($scopeType) === '' || ! Str::isUuid($scopeUuid))) {
-                throw new RuntimeException('The certification scope must have a nonempty type and valid UUID.');
-            }
-
-            if ($scheme->scope_type !== null && ($scopeType !== $scheme->scope_type || $scopeUuid !== $scheme->scope_uuid)) {
-                throw new RuntimeException('The certification scope does not match the scheme scope.');
-            }
-
             if ($scheme->jobRoles()->exists() && ($jobRoleId === null || ! $scheme->jobRoles()->where('job_roles.id', $jobRoleId)->exists())) {
-                throw new RuntimeException('The job role is not applicable to this certification scheme.');
+                throw new RuntimeException('Job role is not applicable to certificate.');
             }
-
-            if ($scheme->validity_days !== null && $scheme->validity_days < 1) {
-                throw new RuntimeException('Certification validity must be at least one day.');
-            }
-
-            if ($scheme->competency_level !== null && ($scheme->competency_level < 1 || $scheme->competency_level > 4)) {
-                throw new RuntimeException('A certificate must have a competency level between 1 and 4.');
-            }
-            if (($scheme->validity_value === null) !== ($scheme->validity_unit === null)
-                || ($scheme->validity_value !== null && ($scheme->validity_value < 1 || ! in_array($scheme->validity_unit, ['days', 'months', 'years'], true)))) {
-                throw new RuntimeException('Certification validity requires a positive value and a unit of days, months, or years.');
-            }
-
             $at = now()->toImmutable();
-            $validityValue = $scheme->validity_value ?? $scheme->validity_days;
-            $validityUnit = $scheme->validity_unit ?? ($validityValue === null ? null : 'days');
-            $expiresAt = match ($validityUnit) {
-                'days' => $at->addDays($validityValue),
-                'months' => $at->addMonthsNoOverflow($validityValue),
-                'years' => $at->addYearsNoOverflow($validityValue),
-                default => null,
-            };
-            $requirements = $this->certificationRequirementEvaluator->evaluate($scheme, $staffId, $at);
-            foreach ($requirements as $requirement) {
-                if ($requirement['required'] && ! $requirement['satisfied']) {
-                    throw new RuntimeException('A mandatory certification requirement is not satisfied: '.$requirement['name']);
-                }
+            $requirements = $this->evaluator->evaluate($scheme, $staffId, $at);
+            $expiresAt = $this->evaluator->earliestExpiry($requirements, $at);
+            if ($expiresAt === null) {
+                throw new RuntimeException('All assessment badges must be current to earn the certificate.');
             }
+            $existing = StaffCertification::query()->where('certification_scheme_id', $scheme->getKey())
+                ->where('staff_id', $staffId)->where('job_role_id', $jobRoleId)
+                ->where('scope_type', $scopeType)->where('scope_uuid', $scopeUuid)
+                ->orderByDesc('created_at')->lockForUpdate()->get();
+            if ($existing->isNotEmpty()) {
+                $latest = $existing->first();
+                if (! in_array($latest->status, [CertificationStatus::Certified, CertificationStatus::Expired], true)) {
+                    // Administrative blocks cannot be cleared by a badge renewal.
+                    return $latest;
+                }
+                foreach ($existing as $certificate) {
+                    if (in_array($certificate->status, [CertificationStatus::Certified, CertificationStatus::Expired], true)) {
+                        $certificate->refreshBadgeValidity($expiresAt, $requirements, $at);
+                    }
+                }
 
+                return $latest->refresh();
+            }
             $certification = StaffCertification::query()->create([
-                'certification_scheme_id' => $scheme->getKey(),
-                'staff_id' => $staffId,
-                'job_role_id' => $jobRoleId,
-                'scope_type' => $scopeType,
-                'scope_uuid' => $scopeUuid,
-                'status' => CertificationStatus::Certified,
-                'issued_at' => $at,
-                'effective_at' => $at,
-                'expires_at' => $expiresAt,
-                'competency_level' => $scheme->competency_level,
-                'validity_value' => $validityValue,
-                'validity_unit' => $validityUnit,
+                'certification_scheme_id' => $scheme->getKey(), 'staff_id' => $staffId,
+                'job_role_id' => $jobRoleId, 'scope_type' => $scopeType, 'scope_uuid' => $scopeUuid,
+                'status' => CertificationStatus::Certified, 'issued_at' => $at, 'effective_at' => $at,
+                'expires_at' => $expiresAt, 'competency_level' => $scheme->competency_level,
+                'validity_value' => null, 'validity_unit' => null,
                 'authorization_policy_snapshot' => [
                     'independent_work_minimum_level' => $scheme->metadata['independent_work_minimum_level'] ?? null,
                     'work_authorization_required' => $scheme->work_authorization_required,
                 ],
-                'certified_by' => $certifiedBy,
-                'requirements_snapshot' => $requirements,
+                'certified_by' => $certifiedBy, 'requirements_snapshot' => $requirements,
             ]);
-            $certification->events()->create([
-                'event_type' => 'issued',
-                'actor_id' => $certifiedBy,
-                'occurred_at' => $at,
-            ]);
+            $certification->events()->create(['event_type' => 'issued', 'actor_id' => $certifiedBy, 'occurred_at' => $at]);
 
             return $certification;
         });

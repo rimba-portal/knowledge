@@ -12,7 +12,9 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\DB;
+use Rimba\AssessmentMaker\Models\StaffBadge;
 use Rimba\Knowledge\Enums\CertificationStatus;
+use Rimba\Knowledge\Enums\LearningStatus;
 use Rimba\People\Models\Staff;
 use Rimba\Position\Models\JobRole;
 use RuntimeException;
@@ -25,22 +27,24 @@ class StaffCertification extends Model
 
     private bool $controlledStatusChange = false;
 
+    private bool $controlledBadgeRefresh = false;
+
     protected static function booted(): void
     {
         static::updating(function (StaffCertification $certification): void {
-            if ($certification->getRawOriginal('issued_at') !== null && $certification->isDirty([
-                'certification_scheme_id', 'staff_id', 'job_role_id', 'scope_type', 'scope_uuid',
-                'issued_at', 'effective_at', 'expires_at', 'certified_by', 'requirements_snapshot',
-                'competency_level', 'validity_value', 'validity_unit',
-                'authorization_policy_snapshot',
-            ])) {
+            if ($certification->getRawOriginal('issued_at') !== null && (
+                $certification->isDirty([
+                    'certification_scheme_id', 'staff_id', 'job_role_id', 'scope_type', 'scope_uuid',
+                    'issued_at', 'effective_at', 'certified_by', 'competency_level',
+                    'validity_value', 'validity_unit', 'authorization_policy_snapshot',
+                ]) || ($certification->isDirty(['expires_at', 'requirements_snapshot']) && ! $certification->controlledBadgeRefresh)
+            )) {
                 throw new RuntimeException('Issued certification details and evidence snapshot cannot be changed.');
             }
             if ($certification->getRawOriginal('issued_at') !== null && $certification->isDirty('status') && ! $certification->controlledStatusChange) {
                 throw new RuntimeException('Use a certification lifecycle action to change status.');
             }
         });
-
         static::deleting(function (StaffCertification $certification): void {
             if ($certification->issued_at !== null) {
                 throw new RuntimeException('An issued certification cannot be deleted.');
@@ -132,13 +136,66 @@ class StaffCertification extends Model
         });
     }
 
+    /** Recalculate the live expiry without rewriting immutable issuance details. */
+    public function refreshBadgeValidity(CarbonInterface $expiresAt, array $requirements, CarbonInterface $at): void
+    {
+        if (! in_array($this->status, [CertificationStatus::Certified, CertificationStatus::Expired], true) || $this->issued_at === null) {
+            throw new RuntimeException('A blocked certificate cannot be renewed automatically.');
+        }
+        $previous = $this->expires_at?->toAtomString();
+        if ($previous === $expiresAt->toAtomString() && $this->status === CertificationStatus::Certified) {
+            return;
+        }
+        $reactivated = $this->status === CertificationStatus::Expired;
+        $this->controlledBadgeRefresh = true;
+        $this->controlledStatusChange = $reactivated;
+        try {
+            $this->forceFill(['expires_at' => $expiresAt, 'requirements_snapshot' => $requirements,
+                'status' => CertificationStatus::Certified])->save();
+        } finally {
+            $this->controlledBadgeRefresh = false;
+            $this->controlledStatusChange = false;
+        }
+        $this->events()->create([
+            'event_type' => 'badge_validity_recalculated', 'occurred_at' => $at,
+            'metadata' => ['previous_expires_at' => $previous, 'expires_at' => $expiresAt->toAtomString(), 'restored_from_expired' => $reactivated],
+        ]);
+    }
+
     public function isCurrent(?CarbonInterface $at = null): bool
     {
         $at ??= now();
+        if ($this->status !== CertificationStatus::Certified
+            || $this->effective_at === null || $this->effective_at->greaterThan($at)
+            || ($this->expires_at !== null && $this->expires_at->lessThanOrEqualTo($at))) {
+            return false;
+        }
+        // Live bundle composition must be used: administrators may add/remove required badges.
+        $scheme = $this->scheme()->first();
+        if ($scheme === null || $scheme->status !== LearningStatus::Active) {
+            return false;
+        }
+        $requirements = $scheme->requirements()->get();
+        if ($requirements->isEmpty()) {
+            return false;
+        }
+        $codes = [];
+        foreach ($requirements as $requirement) {
+            $code = $requirement->assessment_code;
+            if ($requirement->type !== 'assessment_badge' || ! $requirement->is_required
+                || ! is_string($code) || trim($code) === '' || $requirement->target_uuid !== null
+                || isset($codes[$code])) {
+                return false;
+            }
+            $codes[$code] = true;
+            $badge = StaffBadge::query()->where('staff_id', $this->staff_id)
+                ->where('assessment_code', $code)->first();
+            if ($badge === null || $badge->issued_at === null || $badge->issued_at->greaterThan($at)
+                || $badge->expires_at === null || $badge->expires_at->lessThanOrEqualTo($at)) {
+                return false;
+            }
+        }
 
-        return $this->status === CertificationStatus::Certified
-            && $this->effective_at !== null
-            && $this->effective_at->lessThanOrEqualTo($at)
-            && ($this->expires_at === null || $this->expires_at->greaterThan($at));
+        return true;
     }
 }

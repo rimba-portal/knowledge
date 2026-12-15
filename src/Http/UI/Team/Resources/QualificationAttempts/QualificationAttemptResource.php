@@ -15,6 +15,7 @@ use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Model;
 use Rimba\Knowledge\Http\UI\Team\Resources\QualificationAttempts\Pages\ListQualificationAttempts;
 use Rimba\Knowledge\Http\UI\Team\Resources\QualificationAttempts\Pages\ViewQualificationAttempt;
 use Rimba\Knowledge\Http\UI\Team\Resources\QualificationAttempts\RelationManagers\AnswersRelationManager;
@@ -22,6 +23,33 @@ use Rimba\Knowledge\Models\QualificationAttempt;
 
 class QualificationAttemptResource extends Resource
 {
+    protected static bool $shouldRegisterNavigation = false;
+
+    public static function canViewAny(): bool
+    {
+        return false;
+    }
+
+    public static function canCreate(): bool
+    {
+        return false;
+    }
+
+    public static function canView(Model $record): bool
+    {
+        return false;
+    }
+
+    public static function canDelete(Model $record): bool
+    {
+        return false;
+    }
+
+    public static function canEdit(Model $record): bool
+    {
+        return false;
+    }
+
     protected static ?string $model = QualificationAttempt::class;
 
     protected static string|\UnitEnum|null $navigationGroup = 'Knowledge';

@@ -39,7 +39,6 @@ final class JsonCatalogueSeedTest extends TestCase
         $container->instance('config', new Repository(['bites.model_scan_paths' => [__DIR__.'/../../src/Models']]));
         $this->manager = new Manager($container);
         $this->manager->addConnection(['driver' => 'sqlite', 'database' => ':memory:', 'foreign_key_constraints' => true]);
-
         $container->instance('db', $this->manager->getDatabaseManager());
         $container->instance('db.schema', $this->manager->getConnection()->getSchemaBuilder());
         $container->instance('files', new Filesystem);
@@ -48,7 +47,6 @@ final class JsonCatalogueSeedTest extends TestCase
         $this->previousResolver = Model::getConnectionResolver();
         $this->manager->setAsGlobal();
         $this->manager->bootEloquent();
-
         foreach (['staff', 'org_teams', 'job_roles'] as $table) {
             Schema::create($table, fn (Blueprint $blueprint) => $blueprint->id());
         }
@@ -91,7 +89,6 @@ final class JsonCatalogueSeedTest extends TestCase
         foreach (glob(__DIR__.'/../../../../database/seeds/0*.json') as $file) {
             copy($file, $this->directory.DIRECTORY_SEPARATOR.basename($file));
         }
-
         (new JsonSeedThruModel($this->directory))->run();
         $tables = ['kn_document_types', 'kn_documents', 'kn_document_revisions', 'kn_question_banks',
             'kn_learning_modules', 'kn_module_documents', 'kn_courses', 'kn_course_modules',
@@ -107,7 +104,6 @@ final class JsonCatalogueSeedTest extends TestCase
         foreach ($counts as $table => $count) {
             self::assertSame($count, $this->manager->table($table)->count(), $table);
         }
-
         $document = $this->manager->table('kn_documents')->where('code', 'PG-00154')->first();
         self::assertSame('22', $this->manager->table('kn_document_revisions')->where('id', $document->current_revision_id)->value('revision_code'));
         $module = $this->manager->table('kn_learning_modules')->where('code', 'GEN-ATM-IND-001')->first();
@@ -117,7 +113,6 @@ final class JsonCatalogueSeedTest extends TestCase
         self::assertEquals(1, $material->is_required);
         $requirement = $this->manager->table('kn_certification_requirements')->where('code', 'OJT_20D')->first();
         self::assertSame($this->manager->table('kn_competency_evidence_definitions')->where('code', 'EV-DA-OJT-20D-001')->value('id'), $requirement->target_uuid);
-
         $scheme = CertificationScheme::query()->where('code', 'CERT-DA-OP-L2-NON-AUTO-001')->sole();
         try {
             (new IssueStaffCertification(new CertificationRequirementEvaluator))->handle($scheme, 1, scopeType: $scheme->scope_type, scopeUuid: $scheme->scope_uuid);
@@ -146,7 +141,6 @@ final class JsonCatalogueSeedTest extends TestCase
             self::assertStringContainsString('MISSING', $runtimeException->getMessage());
         }
         self::assertSame(0, $this->manager->table('kn_documents')->count());
-
         $this->manager->table('org_units')->insert(['code' => 'ATM']);
         try {
             (new JsonSeedThruModel($this->directory))->run();

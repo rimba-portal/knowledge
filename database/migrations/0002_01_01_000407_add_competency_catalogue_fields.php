@@ -1,7 +1,6 @@
 <?php
 
 declare(strict_types=1);
-
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
@@ -24,11 +23,9 @@ return new class extends Migration
             $table->timestamps();
             $table->index(['scope_type', 'scope_uuid']);
         });
-
         Schema::table('kn_qualification_tests', function (Blueprint $table): void {
             $table->decimal('minimum_score_for_retry', 5, 2)->nullable();
         });
-
         Schema::table('kn_certification_schemes', function (Blueprint $table): void {
             $table->string('personnel_category')->nullable();
             $table->unsignedTinyInteger('competency_level')->nullable();
@@ -36,12 +33,10 @@ return new class extends Migration
             $table->string('validity_unit')->nullable();
             $table->boolean('work_authorization_required')->default(false);
         });
-
         Schema::table('kn_certification_requirements', function (Blueprint $table): void {
             $table->string('code')->nullable();
             $table->unique(['certification_scheme_id', 'code'], 'kn_cert_requirement_code_unique');
         });
-
         Schema::table('kn_staff_certifications', function (Blueprint $table): void {
             $table->unsignedTinyInteger('competency_level')->nullable();
             $table->unsignedInteger('validity_value')->nullable();

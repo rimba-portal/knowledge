@@ -1,7 +1,6 @@
 <?php
 
 declare(strict_types=1);
-
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
@@ -23,7 +22,6 @@ return new class extends Migration
             $table->unsignedInteger('estimated_minutes')->nullable();
             $table->timestamps();
         });
-
         Schema::create('kn_module_documents', function (Blueprint $table): void {
             $table->uuid('id')->primary();
             $table->foreignUuid('learning_module_id')->constrained('kn_learning_modules')->cascadeOnDelete();
@@ -34,7 +32,6 @@ return new class extends Migration
             $table->timestamps();
             $table->unique(['learning_module_id', 'document_revision_id'], 'kn_module_documents_unique');
         });
-
         Schema::create('kn_courses', function (Blueprint $table): void {
             $table->uuid('id')->primary();
             $table->string('code')->unique();
@@ -45,7 +42,6 @@ return new class extends Migration
             $table->string('status')->default(LearningStatus::Draft->value)->index();
             $table->timestamps();
         });
-
         Schema::create('kn_course_modules', function (Blueprint $table): void {
             $table->uuid('id')->primary();
             $table->foreignUuid('course_id')->constrained('kn_courses')->cascadeOnDelete();
@@ -55,7 +51,6 @@ return new class extends Migration
             $table->timestamps();
             $table->unique(['course_id', 'learning_module_id'], 'kn_course_modules_unique');
         });
-
         Schema::create('kn_course_assignments', function (Blueprint $table): void {
             $table->uuid('id')->primary();
             $table->foreignUuid('course_id')->constrained('kn_courses')->cascadeOnDelete();

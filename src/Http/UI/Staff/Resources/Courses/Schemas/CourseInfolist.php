@@ -23,11 +23,9 @@ final class CourseInfolist
                             ->badge()
                             ->color('gray')
                             ->copyable(),
-
                         TextEntry::make('name')
                             ->label('Course')
                             ->weight('semibold'),
-
                         TextEntry::make('status')
                             ->badge()
                             ->formatStateUsing(
@@ -58,7 +56,6 @@ final class CourseInfolist
                                     default => 'info',
                                 },
                             ),
-
                         TextEntry::make('description')
                             ->label('Description')
                             ->columnSpanFull()
@@ -70,19 +67,16 @@ final class CourseInfolist
                     ->columns([
                         'md' => 3,
                     ]),
-
                 Section::make('Availability')
                     ->schema([
                         TextEntry::make('orgUnit.name')
                             ->label('Owning unit')
                             ->placeholder('Not specified'),
-
                         TextEntry::make('orgTeam.name')
                             ->label('Managing team')
                             ->placeholder(
                                 'Available across the owning unit',
                             ),
-
                         TextEntry::make('modules_count')
                             ->label('Learning modules')
                             ->state(

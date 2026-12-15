@@ -1,7 +1,6 @@
 <?php
 
 declare(strict_types=1);
-
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
@@ -13,7 +12,6 @@ return new class extends Migration
         Schema::table('kn_staff_certifications', function (Blueprint $table): void {
             $table->json('authorization_policy_snapshot')->nullable();
         });
-
         Schema::create('kn_work_authorizations', function (Blueprint $table): void {
             $table->uuid('id')->primary();
             $table->foreignId('staff_id')->constrained('staff')->restrictOnDelete();
@@ -29,7 +27,6 @@ return new class extends Migration
             $table->timestamps();
             $table->index(['staff_id', 'scope_type', 'scope_uuid'], 'kn_auth_staff_scope_idx');
         });
-
         Schema::create('kn_certification_events', function (Blueprint $table): void {
             $table->uuid('id')->primary();
             $table->foreignUuid('staff_certification_id')->constrained('kn_staff_certifications')->restrictOnDelete();

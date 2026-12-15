@@ -1,7 +1,6 @@
 <?php
 
 declare(strict_types=1);
-
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
@@ -28,13 +27,11 @@ return new class extends Migration
             $table->timestamps();
             $table->index(['scope_type', 'scope_uuid']);
         });
-
         Schema::create('kn_certification_scheme_job_roles', function (Blueprint $table): void {
             $table->foreignUuid('certification_scheme_id')->constrained('kn_certification_schemes')->restrictOnDelete();
             $table->foreignId('job_role_id')->constrained('job_roles')->restrictOnDelete();
             $table->primary(['certification_scheme_id', 'job_role_id'], 'kn_cert_scheme_role_primary');
         });
-
         Schema::create('kn_certification_requirements', function (Blueprint $table): void {
             $table->uuid('id')->primary();
             $table->foreignUuid('certification_scheme_id')->constrained('kn_certification_schemes')->restrictOnDelete();
@@ -47,7 +44,6 @@ return new class extends Migration
             $table->timestamps();
             $table->index(['certification_scheme_id', 'sequence'], 'kn_cert_requirement_order');
         });
-
         Schema::create('kn_staff_certifications', function (Blueprint $table): void {
             $table->uuid('id')->primary();
             $table->foreignUuid('certification_scheme_id')->constrained('kn_certification_schemes')->restrictOnDelete();

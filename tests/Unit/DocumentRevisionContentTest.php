@@ -27,21 +27,16 @@ final class DocumentRevisionContentTest extends TestCase
     {
         $documentRevision = new DocumentRevision(['source_type' => 'file', 'url' => 'https://example.com/doc']);
         self::assertFalse($documentRevision->hasContent());
-
         $documentRevision->file_path = 'knowledge/documents/document.pdf';
         self::assertTrue($documentRevision->hasContent());
-
         $documentRevision->source_type = 'url';
         self::assertTrue($documentRevision->hasContent());
         self::assertSame('https://example.com/doc', $documentRevision->contentUrl());
-
         $documentRevision->url = 'HTTPS://example.com/doc';
         self::assertTrue($documentRevision->hasContent());
-
         $documentRevision->url = 'javascript:alert(1)';
         self::assertFalse($documentRevision->hasContent());
         self::assertNull($documentRevision->contentUrl());
-
         $documentRevision->url = 'ftp://example.com/doc';
         self::assertFalse($documentRevision->hasContent());
     }
@@ -74,7 +69,6 @@ final class DocumentRevisionContentTest extends TestCase
             }
         };
         Storage::swap($filesystem);
-
         $documentRevision = new DocumentRevision(['source_type' => 'file', 'file_path' => 'knowledge/documents/document.pdf']);
         self::assertSame('https://example.com/temporary', $documentRevision->contentUrl());
         self::assertSame('local', $filesystem->diskName);
@@ -86,7 +80,6 @@ final class DocumentRevisionContentTest extends TestCase
         $gateway = $this->createMock(DocumentRevisionApprovalGateway::class);
         $gateway->expects(self::never())->method('submit');
         $documentRevision = new DocumentRevision(['status' => RevisionStatus::Draft, 'source_type' => 'url', 'url' => 'not a URL']);
-
         $this->expectException(RuntimeException::class);
         $this->expectExceptionMessage('file or a valid HTTP(S) URL');
         (new SubmitDocumentRevisionForApproval($gateway))->handle($documentRevision);

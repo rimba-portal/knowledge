@@ -31,11 +31,9 @@ final class EmbeddedQuestionBankTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-
         $container = new Container;
         $this->manager = new Manager($container);
         $this->manager->addConnection(['driver' => 'sqlite', 'database' => ':memory:', 'prefix' => '', 'foreign_key_constraints' => true]);
-
         $container->instance('db', $this->manager->getDatabaseManager());
         $container->instance('db.schema', $this->manager->getConnection()->getSchemaBuilder());
         $container->instance('events', new Dispatcher($container));
@@ -43,7 +41,6 @@ final class EmbeddedQuestionBankTest extends TestCase
         $this->previousResolver = Model::getConnectionResolver();
         $this->manager->setAsGlobal();
         $this->manager->bootEloquent();
-
         Schema::create('kn_document_revisions', fn (Blueprint $table) => $table->uuid('id')->primary());
         Schema::create('staff', function (Blueprint $table): void {
             $table->id();
@@ -96,10 +93,8 @@ final class EmbeddedQuestionBankTest extends TestCase
             'question_uuid' => 'question', 'question_type' => 'single_choice', 'question_text' => 'Frozen prompt',
             'options_snapshot' => '[{"id":"correct","answer":"Yes"}]', 'correct_option_ids' => '["correct"]', 'points' => 2,
         ]);
-
         $migration = require __DIR__.'/../../database/migrations/0002_01_01_000406_embed_questions_in_question_banks.php';
         $migration->up();
-
         self::assertFalse(Schema::hasTable('kn_questions'));
         self::assertFalse(Schema::hasTable('kn_question_options'));
         self::assertFalse(Schema::hasColumn('kn_qualification_answers', 'question_id'));
@@ -112,7 +107,6 @@ final class EmbeddedQuestionBankTest extends TestCase
         self::assertSame('question', $answer->question_uuid);
         self::assertSame('Frozen prompt', $answer->question_text);
         self::assertSame('["correct"]', $answer->correct_option_ids);
-
         $this->expectException(RuntimeException::class);
         $migration->down();
     }
@@ -125,7 +119,6 @@ final class EmbeddedQuestionBankTest extends TestCase
         $db->table('org_units')->insert(['id' => 1]);
         $migration = require __DIR__.'/../../database/migrations/0002_01_01_000406_embed_questions_in_question_banks.php';
         $migration->up();
-
         $questions = [
             [
                 'id' => 'question', 'type' => 'single_choice', 'prompt' => 'Original', 'image' => 'pictures/example.webp',
@@ -146,7 +139,6 @@ final class EmbeddedQuestionBankTest extends TestCase
         ]);
         $test->materials()->create(['document_revision_id' => 'revision', 'sequence' => 0]);
         $staff = (new Staff)->forceFill(['id' => 1, 'uuid' => 'staff-uuid']);
-
         $attempt = (new BuildQualificationAttempt)->handle($test, $staff);
         self::assertSame(1, $attempt->question_count);
         $answer = $attempt->answers->first();
@@ -155,7 +147,6 @@ final class EmbeddedQuestionBankTest extends TestCase
         self::assertSame(['correct'], $answer->correct_option_ids);
         self::assertSame(['correct', 'wrong'], array_column($answer->options_snapshot, 'id'));
         self::assertArrayNotHasKey('is_correct', $answer->options_snapshot[0]);
-
         $questions[0]['prompt'] = 'Changed';
         $questions[0]['image'] = null;
         $bank->update(['questions' => $questions]);
@@ -163,7 +154,6 @@ final class EmbeddedQuestionBankTest extends TestCase
         self::assertTrue($graded->passed);
         self::assertSame('Original', $graded->answers->first()->question_text);
         self::assertSame('pictures/example.webp', $graded->answers->first()->question_image);
-
         $secondQuestion = $questions[0];
         $secondQuestion['id'] = 'second-question';
         $questions[] = $secondQuestion;
@@ -171,7 +161,6 @@ final class EmbeddedQuestionBankTest extends TestCase
         $limitedAttempt = (new BuildQualificationAttempt)->handle($test, $staff);
         self::assertSame(1, $limitedAttempt->question_count);
         self::assertContains($limitedAttempt->answers->first()->question_uuid, ['question', 'second-question']);
-
         array_pop($questions);
         $questions[0]['options'][0]['is_correct'] = false;
         $bank->update(['questions' => $questions]);
@@ -182,7 +171,6 @@ final class EmbeddedQuestionBankTest extends TestCase
             self::assertStringContainsString('at least one correct option', $runtimeException->getMessage());
         }
         self::assertSame(2, $test->attempts()->count());
-
         $questions[0]['is_active'] = false;
         $bank->update(['questions' => $questions]);
         try {

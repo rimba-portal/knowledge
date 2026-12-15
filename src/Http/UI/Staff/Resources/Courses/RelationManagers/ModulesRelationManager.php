@@ -27,13 +27,11 @@ class ModulesRelationManager extends RelationManager
                 TextColumn::make('pivot.sequence')
                     ->label('#')
                     ->alignCenter(),
-
                 TextColumn::make('code')
                     ->label('Code')
                     ->badge()
                     ->color('gray')
                     ->searchable(),
-
                 TextColumn::make('name')
                     ->label('Module')
                     ->description(
@@ -41,7 +39,6 @@ class ModulesRelationManager extends RelationManager
                     )
                     ->searchable()
                     ->wrap(),
-
                 TextColumn::make('estimated_minutes')
                     ->label('Duration')
                     ->alignEnd()
@@ -50,7 +47,6 @@ class ModulesRelationManager extends RelationManager
                                 ? sprintf('%d min', (int) $state)
                                 : 'Self-paced',
                     ),
-
                 IconColumn::make('pivot.is_required')
                     ->label('Required')
                     ->boolean()

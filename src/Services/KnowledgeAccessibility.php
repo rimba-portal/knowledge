@@ -16,18 +16,15 @@ final class KnowledgeAccessibility
             ->currentlyEffective()
             ->with(['jobRole', 'scope'])
             ->get();
-
         $rules = $knowledge->knowledgeApplicabilities()
             ->currentlyEffective()
             ->with(['jobRole', 'scope'])
             ->get();
-
         foreach ($assignments as $assignment) {
             foreach ($rules as $rule) {
                 if ($rule->job_role_uuid !== null && (string) $rule->job_role_uuid !== (string) $assignment->job_role_uuid) {
                     continue;
                 }
-
                 if ($this->scopeMatches($assignment->scope, $rule->scope)) {
                     return true;
                 }
@@ -42,11 +39,9 @@ final class KnowledgeAccessibility
         if (! $required instanceof Model) {
             return true;
         }
-
         if (! $assigned instanceof Model) {
             return false;
         }
-
         if ($assigned->is($required)) {
             return true;
         }

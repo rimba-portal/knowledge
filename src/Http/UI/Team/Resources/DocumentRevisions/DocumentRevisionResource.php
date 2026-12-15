@@ -24,7 +24,6 @@ use Illuminate\Database\Eloquent\Model;
 use Rimba\Knowledge\Enums\RevisionStatus;
 use Rimba\Knowledge\Http\UI\Team\Resources\DocumentRevisions\Pages\EditDocumentRevision;
 use Rimba\Knowledge\Http\UI\Team\Resources\DocumentRevisions\Pages\ViewDocumentRevision;
-use Rimba\Knowledge\Http\UI\Team\Resources\DocumentRevisions\RelationManagers\QuestionBanksRelationManager;
 use Rimba\Knowledge\Models\DocumentRevision;
 
 class DocumentRevisionResource extends Resource
@@ -157,9 +156,7 @@ class DocumentRevisionResource extends Resource
 
     public static function getRelations(): array
     {
-        return [
-            'question-banks' => QuestionBanksRelationManager::class,
-        ];
+        return [];
     }
 
     public static function canEdit(Model $record): bool

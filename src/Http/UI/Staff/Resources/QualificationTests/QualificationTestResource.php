@@ -15,6 +15,7 @@ use Filament\Schemas\Schema;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 use Rimba\Knowledge\Http\UI\Staff\Resources\QualificationTests\Pages\ListQualificationTests;
 use Rimba\Knowledge\Http\UI\Staff\Resources\QualificationTests\Pages\TakeQualificationTest;
 use Rimba\Knowledge\Http\UI\Staff\Resources\QualificationTests\Pages\ViewQualificationTest;
@@ -22,6 +23,33 @@ use Rimba\Knowledge\Models\QualificationTest;
 
 class QualificationTestResource extends Resource
 {
+    protected static bool $shouldRegisterNavigation = false;
+
+    public static function canViewAny(): bool
+    {
+        return false;
+    }
+
+    public static function canCreate(): bool
+    {
+        return false;
+    }
+
+    public static function canView(Model $record): bool
+    {
+        return false;
+    }
+
+    public static function canDelete(Model $record): bool
+    {
+        return false;
+    }
+
+    public static function canEdit(Model $record): bool
+    {
+        return false;
+    }
+
     protected static ?string $model = QualificationTest::class;
 
     protected static string|BackedEnum|null $navigationIcon =

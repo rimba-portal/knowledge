@@ -33,11 +33,9 @@ class CertificationScheme extends Model implements AfterJsonSeed
         if (! array_key_exists('job_role_codes', $payload)) {
             return;
         }
-
         if (! is_array($payload['job_role_codes']) || ! array_is_list($payload['job_role_codes'])) {
             throw new \RuntimeException('job_role_codes must be a list of role codes.');
         }
-
         $ids = [];
         foreach ($payload['job_role_codes'] as $code) {
             if (! is_string($code) || $code === '') {

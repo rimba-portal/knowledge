@@ -5,10 +5,9 @@ declare(strict_types=1);
 namespace Rimba\Knowledge\Actions;
 
 use Illuminate\Support\Facades\DB;
-use Rimba\Knowledge\Enums\AttemptStatus;
+use Rimba\AssessmentMaker\Models\AssessmentAttempt;
 use Rimba\Knowledge\Enums\CertificationStatus;
 use Rimba\Knowledge\Models\CompetencyTask;
-use Rimba\Knowledge\Models\QualificationAttempt;
 use Rimba\Knowledge\Models\StaffCertification;
 use RuntimeException;
 
@@ -20,7 +19,7 @@ final class ProcessCompetencyTrigger
         string $trigger,
         int $actorId,
         ?int $absenceDays = null,
-        ?QualificationAttempt $failedAttempt = null,
+        ?AssessmentAttempt $failedAttempt = null,
     ): array {
         return DB::transaction(function () use ($certification, $trigger, $actorId, $absenceDays, $failedAttempt): array {
             $certification = StaffCertification::query()->lockForUpdate()->findOrFail($certification->getKey());
@@ -42,16 +41,18 @@ final class ProcessCompetencyTrigger
                 && ($certification->expires_at === null || $certification->expires_at->isFuture())) {
                 throw new RuntimeException('Recertification is not yet overdue.');
             } elseif ($trigger === 'failed_recertification') {
-                $attempt = $failedAttempt instanceof QualificationAttempt ? QualificationAttempt::query()->lockForUpdate()->find($failedAttempt->getKey()) : null;
+                $attempt = $failedAttempt instanceof AssessmentAttempt
+                    ? AssessmentAttempt::query()->lockForUpdate()->find($failedAttempt->getKey()) : null;
+                $code = $attempt?->assessment()->value('code');
                 if ($attempt === null || $attempt->staff_id !== $certification->staff_id
-                    || $attempt->status !== AttemptStatus::Submitted || $attempt->passed !== false
-                    || $attempt->submitted_at === null || $attempt->submitted_at->lessThan($certification->issued_at)
-                    || ! $certification->scheme->requirements()->where('type', 'qualification_test')->where('target_uuid', $attempt->qualification_test_id)->exists()) {
-                    throw new RuntimeException('A failed submitted recertification test for this staff member and scheme is required.');
+                    || $attempt->result !== false || $attempt->created_at === null
+                    || $attempt->created_at->lessThan($certification->issued_at)
+                    || ! $certification->scheme->requirements()->where('type', 'assessment_badge')
+                        ->where('assessment_code', $code)->exists()) {
+                    throw new RuntimeException('A failed reassessment attempt for this staff member and certificate is required.');
                 }
-                $metadata = ['qualification_attempt_id' => (string) $attempt->getKey()];
+                $metadata = ['assessment_attempt_id' => (string) $attempt->getKey()];
             }
-
             $certification = $certification->transition(CertificationStatus::Suspended, $actorId, $trigger);
             $tasks = [];
             foreach ($actions as $action) {

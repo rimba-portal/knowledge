@@ -60,7 +60,6 @@ class CourseResource extends Resource
                             ->badge()
                             ->color('gray')
                             ->placeholder('Enterprise'),
-
                         TextColumn::make('modules_count')
                             ->label('')
                             ->badge()
@@ -74,21 +73,18 @@ class CourseResource extends Resource
                                 ),
                             ),
                     ]),
-
                     TextColumn::make('name')
                         ->label('Course')
                         ->searchable()
                         ->weight(FontWeight::SemiBold)
                         ->size(TextSize::Large)
                         ->wrap(),
-
                     TextColumn::make('code')
                         ->label('Code')
                         ->searchable()
                         ->badge()
                         ->color('gray')
                         ->size(TextSize::ExtraSmall),
-
                     TextColumn::make('description')
                         ->label('')
                         ->searchable()
@@ -97,7 +93,6 @@ class CourseResource extends Resource
                         ->placeholder(
                             'No course description has been provided.',
                         ),
-
                     TextColumn::make('orgTeam.name')
                         ->label('Managing team')
                         ->icon('heroicon-o-user-group')

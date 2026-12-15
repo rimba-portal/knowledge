@@ -77,13 +77,10 @@ class DocumentRevision extends Model
         if (! $this->hasContent()) {
             return null;
         }
-
         if ($this->source_type === 'url') {
             return $this->url;
         }
-
         $filesystem = Storage::disk('local');
-
         try {
             return $filesystem->temporaryUrl($this->file_path, now()->addMinutes(10));
         } catch (RuntimeException) {

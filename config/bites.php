@@ -1,7 +1,6 @@
 <?php
 
 declare(strict_types=1);
-
 use Rimba\Knowledge\Models\CertificationRequirement;
 use Rimba\Knowledge\Models\CertificationScheme;
 use Rimba\Knowledge\Models\Course;

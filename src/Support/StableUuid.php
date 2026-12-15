@@ -14,7 +14,6 @@ final class StableUuid
         if (strlen($hex) !== 32 || ! ctype_xdigit($hex)) {
             throw new InvalidArgumentException('The namespace must be a valid UUID.');
         }
-
         $bytes = hex2bin($hex);
         $hash = sha1($bytes.$name);
         $timeHi = (hexdec(substr($hash, 12, 4)) & 0x0FFF) | 0x5000;

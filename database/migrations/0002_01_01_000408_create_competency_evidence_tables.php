@@ -1,7 +1,6 @@
 <?php
 
 declare(strict_types=1);
-
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
@@ -34,7 +33,6 @@ return new class extends Migration
             $table->index(['competency_evidence_definition_id', 'staff_id'], 'kn_evidence_definition_staff_idx');
             $table->index(['scope_type', 'scope_uuid']);
         });
-
         Schema::create('kn_competency_evidence_items', function (Blueprint $table): void {
             $table->uuid('id')->primary();
             $table->foreignUuid('competency_evidence_id')->constrained('kn_competency_evidences')->restrictOnDelete();
@@ -47,7 +45,6 @@ return new class extends Migration
             $table->timestamps();
             $table->unique(['competency_evidence_id', 'sequence'], 'kn_evidence_item_seq_unique');
         });
-
         Schema::create('kn_competency_evidence_approvals', function (Blueprint $table): void {
             $table->uuid('id')->primary();
             $table->foreignUuid('competency_evidence_id')->constrained('kn_competency_evidences')->restrictOnDelete();

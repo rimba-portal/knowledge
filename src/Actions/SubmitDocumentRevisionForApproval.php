@@ -19,7 +19,6 @@ final readonly class SubmitDocumentRevisionForApproval
         if ($revision->status !== RevisionStatus::Draft && $revision->status !== RevisionStatus::Rejected) {
             throw new RuntimeException('Only draft or rejected revisions may be submitted.');
         }
-
         if (! $revision->hasContent()) {
             throw new RuntimeException('A document revision must have a file or a valid HTTP(S) URL before submission.');
         }
@@ -31,7 +30,6 @@ final readonly class SubmitDocumentRevisionForApproval
                 'approved_at' => null,
                 'approved_by' => null,
             ])->save();
-
             $runId = $this->documentRevisionApprovalGateway->submit($revision->fresh(['document']));
             if ($runId !== null) {
                 $revision->forceFill(['workflow_run_id' => $runId])->save();

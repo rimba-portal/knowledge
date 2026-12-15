@@ -4,10 +4,14 @@ declare(strict_types=1);
 
 namespace Rimba\Knowledge;
 
+use Illuminate\Support\Facades\Event;
+use Rimba\AssessmentMaker\Events\StaffBadgeChanged;
 use Rimba\Base\Services\BitesServiceProvider;
 use Rimba\Knowledge\Console\Commands\BuildMesPayloadCommand;
+use Rimba\Knowledge\Console\Commands\SyncBadgeCertificatesCommand;
 use Rimba\Knowledge\Contracts\CurrentStaffResolver;
 use Rimba\Knowledge\Contracts\DocumentRevisionApprovalGateway;
+use Rimba\Knowledge\Listeners\RecheckCertificatesForBadge;
 use Rimba\Knowledge\Services\ConfiguredCurrentStaffResolver;
 use Rimba\Knowledge\Services\EventDrivenPintaApprovalGateway;
 use Rimba\Knowledge\Services\MesProjectionService;
@@ -32,9 +36,9 @@ final class KnowledgeServiceProvider extends BitesServiceProvider
     protected function bootPackage(): void
     {
         $this->loadMigrationsFrom(__DIR__.'/../database/migrations');
-
+        Event::listen(StaffBadgeChanged::class, RecheckCertificatesForBadge::class);
         if ($this->app->runningInConsole()) {
-            $this->commands([BuildMesPayloadCommand::class]);
+            $this->commands([BuildMesPayloadCommand::class, SyncBadgeCertificatesCommand::class]);
         }
     }
 }

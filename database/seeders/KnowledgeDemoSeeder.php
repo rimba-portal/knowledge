@@ -22,7 +22,6 @@ final class KnowledgeDemoSeeder extends Seeder
 
             return;
         }
-
         $documentType = DocumentType::query()->firstOrCreate(['code' => 'WI'], ['name' => 'Work Instruction', 'is_active' => true]);
         $document = Document::query()->firstOrCreate(['code' => 'WI-DEMO-001'], [
             'name' => 'Demonstration Work Instruction',

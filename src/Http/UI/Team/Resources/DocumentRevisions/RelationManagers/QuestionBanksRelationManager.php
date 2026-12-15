@@ -12,6 +12,7 @@ use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Schemas\Schema;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Model;
 use Rimba\Knowledge\Enums\RevisionStatus;
 use Rimba\Knowledge\Http\UI\Team\Resources\QuestionBanks\QuestionBankResource;
 use Rimba\Knowledge\Models\DocumentRevision;
@@ -20,6 +21,11 @@ use Rimba\Knowledge\Models\QuestionBank;
 class QuestionBanksRelationManager extends RelationManager
 {
     protected static string $relationship = 'questionBanks';
+
+    public static function canViewForRecord(Model $ownerRecord, string $pageClass): bool
+    {
+        return false;
+    }
 
     protected static ?string $recordTitleAttribute = 'name';
 

@@ -67,7 +67,6 @@ class LearningModuleResource extends Resource
                         ->badge()
                         ->color('gray')
                         ->placeholder('Enterprise'),
-
                     TextColumn::make('orgTeam.code')
                         ->label('Managing team')
                         ->badge()
@@ -87,7 +86,6 @@ class LearningModuleResource extends Resource
                                 fn (?ModuleDomain $state): ?string => $state?->getDescription(),
                             )
                             ->grow(false),
-
                         Stack::make([
                             TextColumn::make('name')
                                 ->label('Module')
@@ -98,18 +96,15 @@ class LearningModuleResource extends Resource
                                         LearningModule $record,
                                     ): string|array|null => $record->module_domain?->getColor(),
                                 ),
-
                             TextColumn::make('code')
                                 ->size(TextSize::ExtraSmall)
                                 ->color('gray')
                                 ->copyable(),
-
                             TextColumn::make('description')
                                 ->size(TextSize::ExtraSmall)
                                 ->searchable()
                                 ->wrap()
                                 ->limit(150),
-
                             TextColumn::make('estimated_minutes')
                                 ->label('Duration')
                                 ->size(TextSize::ExtraSmall)

@@ -26,7 +26,6 @@ class ListLearningModules extends ListRecords
     public function getDefaultActiveTab(): string|int|null
     {
         $moduleDomainCounts = $this->getModuleDomainCounts();
-
         foreach (ModuleDomain::orderedCases() as $moduleDomain) {
             if (($moduleDomainCounts[$moduleDomain->value] ?? 0) > 0) {
                 return $moduleDomain->value;
@@ -40,7 +39,6 @@ class ListLearningModules extends ListRecords
     {
         $moduleDomainCounts = $this->getModuleDomainCounts();
         $total = $moduleDomainCounts->sum();
-
         $tabs = [
             'all' => Tab::make('All')
                 ->icon('heroicon-o-rectangle-stack')
@@ -51,14 +49,11 @@ class ListLearningModules extends ListRecords
                         ->availableModules($query),
                 ),
         ];
-
         foreach (ModuleDomain::orderedCases() as $moduleDomain) {
             $count = (int) ($moduleDomainCounts[$moduleDomain->value] ?? 0);
-
             if ($count === 0) {
                 continue;
             }
-
             $tabs[$moduleDomain->value] = Tab::make(
                 $moduleDomain->getLabel(),
             )

@@ -27,13 +27,11 @@ final class BuildMesPayloadCommand extends Command
             ),
             default => null,
         };
-
         if ($payload === null || (($this->argument('type') === 'work-document-reference') && blank($this->option('work-record')))) {
             $this->components->error('Unsupported type or missing --work-record value.');
 
             return self::FAILURE;
         }
-
         $this->line(json_encode($payload, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR));
 
         return self::SUCCESS;

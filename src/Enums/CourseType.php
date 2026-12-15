@@ -43,23 +43,14 @@ enum CourseType: string implements HasColor, HasDescription, HasIcon, HasLabel
     {
         return match ($this) {
             self::STANDARD => 'General structured learning not tied to a formal qualification, compliance, renewal, or role-change requirement.',
-
             self::INDUCTION => 'Introduces Staff to the company, manufacturing site, workplace requirements, facilities, safety expectations, and local practices.',
-
             self::ONBOARDING => 'Prepares Staff to join a specific OrgUnit, OrgTeam, operational function, or professional discipline.',
-
             self::QUALIFICATION => 'Establishes the knowledge and competency required to perform a defined job role, responsibility, operation, or controlled work scope.',
-
             self::COMPLIANCE => 'Mandatory learning required by company policy, regulation, quality systems, safety standards, environmental controls, or information-security obligations.',
-
             self::REFRESHER => 'Periodically reinforces previously completed learning and current operating expectations without necessarily issuing a new qualification.',
-
             self::RECERTIFICATION => 'Formally revalidates an expiring competency, certification, authorization, or controlled-work qualification.',
-
             self::TRANSITION => 'Supports Staff moving into another role family or a position with broader technical, operational, or leadership responsibilities.',
-
             self::CROSS_TRAINING => 'Extends existing competency into another process, equipment family, product, inspection activity, or manufacturing scope.',
-
             self::DEVELOPMENT => 'Builds broader technical, analytical, improvement, training, professional, or leadership capability.',
         };
     }
@@ -122,14 +113,12 @@ enum CourseType: string implements HasColor, HasDescription, HasIcon, HasLabel
         if (blank($code)) {
             return null;
         }
-
         $prefix = strtoupper(
             str($code)
                 ->before('-')
                 ->trim()
                 ->toString()
         );
-
         foreach (self::cases() as $type) {
             if ($type->getCode() === $prefix) {
                 return $type;

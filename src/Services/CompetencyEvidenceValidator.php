@@ -44,7 +44,6 @@ final class CompetencyEvidenceValidator
                 throw new RuntimeException('Evidence expiry must not exceed its configured validity.');
             }
         }
-
         $roles = $configuration['required_approval_roles'] ?? [];
         if (! is_array($roles) || ! array_is_list($roles) || count($roles) !== count(array_unique($roles))) {
             throw new RuntimeException('Required approval roles must be a list of distinct role keys.');
@@ -64,7 +63,6 @@ final class CompetencyEvidenceValidator
         if (($configuration['allow_same_approver_for_multiple_roles'] ?? false) !== true && count($approvers) !== count(array_unique($approvers))) {
             throw new RuntimeException('Distinct approval roles require distinct approvers.');
         }
-
         foreach (['minimum_working_days' => 'working_days', 'minimum_minutes' => 'minutes'] as $configKey => $dataKey) {
             if (array_key_exists($configKey, $configuration)) {
                 $minimum = $this->nonNegativeInteger($configuration[$configKey], $configKey);
@@ -74,7 +72,6 @@ final class CompetencyEvidenceValidator
                 }
             }
         }
-
         $failedItems = 0;
         foreach ($evidence->items as $item) {
             if (! in_array($item->result, ['pass', 'fail'], true)) {
@@ -108,7 +105,6 @@ final class CompetencyEvidenceValidator
             || $failedItems > $maximumFailed || $evidence->items->count() - $failedItems < $requiredOk)) {
             throw new RuntimeException('Evidence item results do not meet the configured pass criteria. Corrective action: '.($correctiveAction ?? 'review').'.');
         }
-
         if (isset($configuration['maximum_days_after_start'])) {
             $days = $this->nonNegativeInteger($configuration['maximum_days_after_start'], 'maximum_days_after_start');
             if (($configuration['relative_to'] ?? null) !== 'ojt_started_at' || ! is_string($data['ojt_started_at'] ?? null)) {
@@ -119,7 +115,6 @@ final class CompetencyEvidenceValidator
                 throw new RuntimeException('The briefing was outside the configured OJT window.');
             }
         }
-
         if ($definition->evidence_type === 'ojt'
             && (($configuration['buddy_requires_supervisor_recommendation'] ?? false) || ($configuration['buddy_requires_zero_quality_issues'] ?? false))
             && ! isset($configuration['buddy_minimum_certified_days'])) {

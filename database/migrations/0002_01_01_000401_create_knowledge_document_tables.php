@@ -1,7 +1,6 @@
 <?php
 
 declare(strict_types=1);
-
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
@@ -20,7 +19,6 @@ return new class extends Migration
             $table->boolean('is_active')->default(true)->index();
             $table->timestamps();
         });
-
         Schema::create('kn_documents', function (Blueprint $table): void {
             $table->uuid('id')->primary();
             $table->string('code')->unique();
@@ -35,7 +33,6 @@ return new class extends Migration
             $table->timestamps();
             $table->softDeletes();
         });
-
         Schema::create('kn_document_revisions', function (Blueprint $table): void {
             $table->uuid('id')->primary();
             $table->foreignUuid('document_id')->constrained('kn_documents')->cascadeOnDelete();
@@ -59,7 +56,6 @@ return new class extends Migration
             $table->timestamps();
             $table->unique(['document_id', 'revision_code']);
         });
-
         // Schema::create('kn_document_files', function (Blueprint $table): void {
         //     $table->uuid('id')->primary();
         //     $table->foreignUuid('document_revision_id')->constrained('kn_document_revisions')->cascadeOnDelete();
@@ -73,7 +69,6 @@ return new class extends Migration
         //     $table->boolean('is_primary')->default(false)->index();
         //     $table->timestamps();
         // });
-
         // Schema::create('kn_document_links', function (Blueprint $table): void {
         //     $table->uuid('id')->primary();
         //     $table->foreignUuid('document_id')->constrained('kn_documents')->cascadeOnDelete();

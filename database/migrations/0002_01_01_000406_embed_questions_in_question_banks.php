@@ -1,7 +1,6 @@
 <?php
 
 declare(strict_types=1);
-
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
@@ -14,11 +13,9 @@ return new class extends Migration
         Schema::table('kn_question_banks', function (Blueprint $table): void {
             $table->json('questions')->nullable();
         });
-
         Schema::table('kn_qualification_answers', function (Blueprint $table): void {
             $table->text('question_image')->nullable();
         });
-
         DB::table('kn_question_banks')->orderBy('id')->each(function (object $bank): void {
             $questions = DB::table('kn_questions')->where('question_bank_id', $bank->id)
                 ->orderBy('sequence')->orderBy('id')->get()->map(function (object $question): array {
@@ -47,16 +44,13 @@ return new class extends Migration
                         'options' => $options,
                     ];
                 })->all();
-
             DB::table('kn_question_banks')->where('id', $bank->id)->update([
                 'questions' => json_encode($questions, JSON_THROW_ON_ERROR),
             ]);
         });
-
         Schema::table('kn_qualification_answers', function (Blueprint $table): void {
             $table->dropConstrainedForeignId('question_id');
         });
-
         Schema::drop('kn_question_options');
         Schema::drop('kn_questions');
     }

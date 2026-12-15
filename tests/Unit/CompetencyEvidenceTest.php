@@ -34,7 +34,6 @@ final class CompetencyEvidenceTest extends TestCase
         $container = new Container;
         $this->db = new Manager($container);
         $this->db->addConnection(['driver' => 'sqlite', 'database' => ':memory:', 'foreign_key_constraints' => true]);
-
         $container->instance('db', $this->db->getDatabaseManager());
         $container->instance('db.schema', $this->db->getConnection()->getSchemaBuilder());
         Facade::setFacadeApplication($container);
@@ -45,7 +44,6 @@ final class CompetencyEvidenceTest extends TestCase
         $this->db->setAsGlobal();
         $this->db->bootEloquent();
         CarbonImmutable::setTestNow('2026-03-01 12:00:00');
-
         foreach (['staff', 'org_units', 'org_teams', 'job_roles'] as $table) {
             Schema::create($table, fn (Blueprint $blueprint) => $blueprint->id());
         }
@@ -91,7 +89,6 @@ final class CompetencyEvidenceTest extends TestCase
         $evidence = $this->verify($evidence);
         self::assertSame('verified', $evidence->status);
         self::assertSame('pass', $evidence->evidence_snapshot['result']);
-
         try {
             $this->db->getConnection()->transaction(fn () => $evidence->approvals()->firstOrFail()->update(['decision' => 'rejected']));
             self::fail('Verified approvals must be immutable.');
@@ -142,7 +139,6 @@ final class CompetencyEvidenceTest extends TestCase
         $this->assertVerificationFails($ojt, 'minimum_working_days');
         $this->db->getConnection()->transaction(fn () => $ojt->update(['data' => ['working_days' => 20, 'minutes' => 9600]]));
         $this->assertVerificationFails($ojt, 'eligible buddy');
-
         $briefing = $this->evidence('briefing', ['relative_to' => 'ojt_started_at', 'maximum_days_after_start' => 7], [
             'ojt_started_at' => '2026-02-01 00:00:00',
         ]);

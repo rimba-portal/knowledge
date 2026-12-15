@@ -16,7 +16,6 @@ final class LocksCompetencyEvidence
         if ($model->getConnection()->transactionLevel() === 0) {
             throw new RuntimeException('Evidence changes must be performed in a transaction.');
         }
-
         $parents = CompetencyEvidence::query()->whereKey($ids)->orderBy('id')->lockForUpdate()->get(['id', 'status']);
         if ($parents->count() !== count($ids)) {
             throw new RuntimeException('The evidence record does not exist.');

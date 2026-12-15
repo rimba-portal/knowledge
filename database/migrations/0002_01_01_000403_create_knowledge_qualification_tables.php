@@ -1,7 +1,6 @@
 <?php
 
 declare(strict_types=1);
-
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
@@ -23,7 +22,6 @@ return new class extends Migration
             $table->timestamps();
             $table->unique(['document_revision_id', 'name']);
         });
-
         Schema::create('kn_questions', function (Blueprint $table): void {
             $table->uuid('id')->primary();
             $table->foreignUuid('question_bank_id')->constrained('kn_question_banks')->cascadeOnDelete();
@@ -36,7 +34,6 @@ return new class extends Migration
             $table->json('metadata')->nullable();
             $table->timestamps();
         });
-
         Schema::create('kn_question_options', function (Blueprint $table): void {
             $table->uuid('id')->primary();
             $table->foreignUuid('question_id')->constrained('kn_questions')->cascadeOnDelete();
@@ -45,7 +42,6 @@ return new class extends Migration
             $table->unsignedInteger('sequence')->default(0);
             $table->timestamps();
         });
-
         Schema::create('kn_qualification_tests', function (Blueprint $table): void {
             $table->uuid('id')->primary();
             $table->string('code')->unique();
@@ -62,7 +58,6 @@ return new class extends Migration
             $table->timestamp('review_required_at')->nullable()->index();
             $table->timestamps();
         });
-
         Schema::create('kn_qualification_test_materials', function (Blueprint $table): void {
             $table->uuid('id')->primary();
             $table->foreignUuid('qualification_test_id')->constrained('kn_qualification_tests')->cascadeOnDelete();
@@ -72,7 +67,6 @@ return new class extends Migration
             $table->timestamps();
             $table->unique(['qualification_test_id', 'document_revision_id'], 'kn_test_materials_unique');
         });
-
         Schema::create('kn_qualification_attempts', function (Blueprint $table): void {
             $table->uuid('id')->primary();
             $table->foreignUuid('qualification_test_id')->constrained('kn_qualification_tests')->cascadeOnDelete();
@@ -91,7 +85,6 @@ return new class extends Migration
             $table->json('metadata')->nullable();
             $table->timestamps();
         });
-
         Schema::create('kn_qualification_answers', function (Blueprint $table): void {
             $table->uuid('id')->primary();
             $table->foreignUuid('qualification_attempt_id')->constrained('kn_qualification_attempts')->cascadeOnDelete();

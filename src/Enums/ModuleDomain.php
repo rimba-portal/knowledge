@@ -83,63 +83,34 @@ enum ModuleDomain: string implements HasColor, HasDescription, HasIcon, HasLabel
     {
         return match ($this) {
             self::GENERAL => 'Enterprise-wide workplace knowledge, employee conduct, information handling, document awareness, and change fundamentals.',
-
             self::SAFETY => 'Manufacturing safety, hazard control, energy isolation, PPE, permit-controlled work, emergency response, and safe intervention.',
-
             self::QUALITY => 'Quality management, inspection, measurement, nonconformance, auditing, SPC, FMEA, CAPA, and structured problem solving.',
-
             self::PRODUCTION => 'Manufacturing execution, standard work, start-up, shutdown, material handling, traceability, reporting, and shift handover.',
-
             self::PLANNING => 'Demand, production scheduling, capacity planning, manufacturing priorities, constraints, and schedule-change management.',
-
             self::MANUFACTURING_ENGINEERING => 'Manufacturing processes, qualification, process controls, troubleshooting, optimization, work instructions, and process changes.',
-
             self::EQUIPMENT_ENGINEERING => 'Equipment lifecycle, installation, qualification, commissioning, modification, calibration, safety systems, and technical support.',
-
             self::MAINTENANCE => 'Preventive, corrective and predictive maintenance, diagnosis, inspection, repair, return-to-service, and maintenance records.',
-
             self::INDUSTRIAL_ENGINEERING => 'Work measurement, time study, line balancing, capacity, layout, productivity, and ergonomic assessment.',
-
             self::CONTINUOUS_IMPROVEMENT => 'Waste reduction, Kaizen, structured problem solving, process improvement, standardization, and benefits verification.',
-
             self::MATERIAL_PLANNING => 'Material requirements, inventory planning, replenishment, shortage management, expediting, and supply continuity.',
-
             self::WAREHOUSE => 'Receiving, put-away, material issue and return, transfers, cycle counting, inventory accuracy, and warehouse controls.',
-
             self::LOGISTICS => 'Shipment preparation, release, transport documentation, delivery commitments, tracking, and exception management.',
-
             self::PROCUREMENT => 'Purchasing controls, requisitions, sourcing, purchase orders, supplier interaction, approvals, ethics, and records.',
-
             self::SUPPLIER_MANAGEMENT => 'Supplier qualification, audit, performance management, supplier corrective action, risk, and improvement.',
-
             self::FACILITIES => 'Building operations, facility maintenance, inspections, workspace management, modifications, and handover.',
-
             self::UTILITIES => 'Utility operation, monitoring, controlled shutdown and restoration, continuity, energy use, and operating records.',
-
             self::ENVIRONMENTAL => 'Environmental obligations, waste control, scheduled waste, pollution prevention, incident response, and monitoring.',
-
             self::INFORMATION_TECHNOLOGY => 'IT service, incident, access, change, release, infrastructure, and IT asset-management practices.',
-
             self::APPLICATION => 'Business and manufacturing application support, troubleshooting, change, release, validation, and knowledge capture.',
-
             self::CYBERSECURITY => 'Security awareness, privileged access, security incidents, vulnerabilities, access review, and cyber-risk assessment.',
-
             self::FINANCE => 'Financial controls, invoices, payments, expenses, budgets, capital expenditure, forecasting, and financial records.',
-
             self::PRODUCT_ENGINEERING => 'Engineering changes, technical deviations, waivers, product investigations, approvals, and technical traceability.',
-
             self::NEW_PRODUCT_INTRODUCTION => 'NPI readiness, prototype and pilot builds, production qualification, handover, risk, evidence, and release.',
-
             self::DOCUMENT_MANAGEMENT => 'Controlled-document creation, review, approval, revision, publication, traceability, and training-impact assessment.',
-
             self::LEARNING => 'Learning administration, training-material development, qualification management, assessment, completion, and recertification.',
-
             self::PEOPLE_MANAGEMENT => 'Managing people through accountability, workforce planning, delegation, performance management, coaching, competency development, communication, engagement, conduct, and succession.',
-
             self::RESOURCE_MANAGEMENT => 'Managing non-human company resources including time, capacity, equipment, assets, materials, inventory, facilities, utilities, budgets, constraints, allocation, utilization, and optimization.',
-
             self::OPERATIONS_MANAGEMENT => 'Running recurring day-to-day operations through planning, prioritization, coordination, performance control, escalation, issue management, operational handover, and continuous improvement.',
-
             self::PROJECT_MANAGEMENT => 'Managing temporary projects and initiatives through objectives, scope, planning, scheduling, resources, costs, risks, issues, changes, stakeholders, implementation, governance, handover, and closure.',
         };
     }
@@ -209,7 +180,6 @@ enum ModuleDomain: string implements HasColor, HasDescription, HasIcon, HasLabel
             self::NEW_PRODUCT_INTRODUCTION => 'fuchsia',
             self::DOCUMENT_MANAGEMENT => 'gray',
             self::LEARNING => 'primary',
-
             self::PEOPLE_MANAGEMENT => 'blue',
             self::RESOURCE_MANAGEMENT => 'cyan',
             self::OPERATIONS_MANAGEMENT => 'success',
@@ -246,7 +216,6 @@ enum ModuleDomain: string implements HasColor, HasDescription, HasIcon, HasLabel
             self::NEW_PRODUCT_INTRODUCTION => 'NPI',
             self::DOCUMENT_MANAGEMENT => 'DOC',
             self::LEARNING => 'LRN',
-
             self::PEOPLE_MANAGEMENT => 'PEO',
             self::RESOURCE_MANAGEMENT => 'RES',
             self::OPERATIONS_MANAGEMENT => 'OPS',
@@ -264,14 +233,12 @@ enum ModuleDomain: string implements HasColor, HasDescription, HasIcon, HasLabel
         if (blank($code)) {
             return null;
         }
-
         $prefix = strtoupper(
             str($code)
                 ->before('-')
                 ->trim()
                 ->toString(),
         );
-
         foreach (self::cases() as $domain) {
             if ($domain->getCode() === $prefix) {
                 return $domain;

@@ -81,7 +81,6 @@ class WorkAuthorization extends Model
                 ->where(fn ($query) => $query->whereNull('expires_at')->orWhere('expires_at', '>', now()))->exists()) {
                 throw new RuntimeException('The certification already has an active work authorization.');
             }
-
             self::$creatingFromAction = true;
             try {
                 $authorization = new self;

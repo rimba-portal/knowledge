@@ -30,10 +30,8 @@ final class ReplaceDocumentAttachmentsMigrationTest extends TestCase
         $container = new Container;
         $manager = new Manager($container);
         $manager->addConnection(['driver' => 'sqlite', 'database' => ':memory:', 'prefix' => '']);
-
         $container->instance('db.schema', $manager->getConnection()->getSchemaBuilder());
         Facade::setFacadeApplication($container);
-
         Schema::create('kn_documents', function (Blueprint $table): void {
             $table->uuid('id')->primary();
             $table->softDeletes();
@@ -46,16 +44,12 @@ final class ReplaceDocumentAttachmentsMigrationTest extends TestCase
         Schema::create('kn_document_links', fn (Blueprint $table) => $table->uuid('id')->primary());
         $manager->getConnection()->table('kn_document_files')->insert(['id' => 'file']);
         $manager->getConnection()->table('kn_document_links')->insert(['id' => 'link']);
-
         $migration = require __DIR__.'/../../database/migrations/0002_01_01_000405_replace_document_attachments.php';
         $migration->up();
-
         self::assertTrue(Schema::hasColumns('kn_document_revisions', ['source_type', 'file_path', 'url']));
         self::assertFalse(Schema::hasTable('kn_document_files'));
         self::assertFalse(Schema::hasTable('kn_document_links'));
-
         $migration->down();
-
         self::assertFalse(Schema::hasColumn('kn_document_revisions', 'source_type'));
         self::assertSame(0, $manager->getConnection()->table('kn_document_files')->count());
         self::assertSame(0, $manager->getConnection()->table('kn_document_links')->count());
@@ -66,14 +60,12 @@ final class ReplaceDocumentAttachmentsMigrationTest extends TestCase
         $container = new Container;
         $manager = new Manager($container);
         $manager->addConnection(['driver' => 'sqlite', 'database' => ':memory:', 'prefix' => '']);
-
         $container->instance('db', $manager->getDatabaseManager());
         $container->instance('db.schema', $manager->getConnection()->getSchemaBuilder());
         Facade::setFacadeApplication($container);
         $previousResolver = Model::getConnectionResolver();
         $manager->setAsGlobal();
         $manager->bootEloquent();
-
         try {
             Schema::create('kn_documents', function (Blueprint $table): void {
                 $table->uuid('id')->primary();
@@ -92,11 +84,9 @@ final class ReplaceDocumentAttachmentsMigrationTest extends TestCase
                 $table->timestamps();
             });
             $manager->getConnection()->table('kn_documents')->insert(['id' => 'document']);
-
             $gateway = $this->createMock(DocumentRevisionApprovalGateway::class);
             $gateway->expects(self::exactly(2))->method('submit')->willReturn(null);
             $submitDocumentRevisionForApproval = new SubmitDocumentRevisionForApproval($gateway);
-
             foreach ([
                 ['source_type' => 'file', 'file_path' => 'knowledge/documents/document.pdf'],
                 ['source_type' => 'url', 'url' => 'https://example.com/doc'],
@@ -106,7 +96,6 @@ final class ReplaceDocumentAttachmentsMigrationTest extends TestCase
                     'status' => RevisionStatus::Draft,
                     ...$content,
                 ]);
-
                 self::assertSame(RevisionStatus::PendingApproval, $submitDocumentRevisionForApproval->handle($revision)->status);
             }
         } finally {

@@ -79,7 +79,6 @@ class CompetencyEvidence extends Model
         if ($this->status !== 'submitted') {
             throw new RuntimeException('Only submitted evidence can be verified.');
         }
-
         $snapshot = $validator->validate($this);
         $this->controlledTransition = true;
         try {
@@ -100,7 +99,6 @@ class CompetencyEvidence extends Model
         if ($this->status !== 'verified' || trim($reason) === '') {
             throw new RuntimeException('Only verified evidence can be voided, with a reason.');
         }
-
         $this->controlledTransition = true;
         try {
             $this->forceFill(['status' => 'void', 'voided_by' => $actorId, 'voided_at' => now(), 'void_reason' => $reason])->save();
@@ -114,7 +112,6 @@ class CompetencyEvidence extends Model
         if ($this->getConnection()->transactionLevel() === 0) {
             throw new RuntimeException('Evidence transitions must be performed in a transaction.');
         }
-
         $current = $this->newQuery()->whereKey($this->getKey())->lockForUpdate()->firstOrFail();
         $this->setRawAttributes($current->getAttributes(), true);
         $this->unsetRelations();
