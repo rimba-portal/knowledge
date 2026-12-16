@@ -71,9 +71,9 @@ class LearningModule extends Model
         return $this->hasMany(ModuleDocument::class);
     }
 
-    public function documentRevisions(): BelongsToMany
+    public function documents(): BelongsToMany
     {
-        return $this->belongsToMany(DocumentRevision::class, 'kn_module_documents')->withPivot(['sequence', 'is_required', 'completion_rule'])->withTimestamps();
+        return $this->belongsToMany(Document::class, 'kn_module_documents')->withPivot(['sequence', 'is_required', 'completion_rule'])->withTimestamps();
     }
 
     public function courses(): BelongsToMany

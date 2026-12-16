@@ -14,6 +14,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use Rimba\Base\Contracts\AfterJsonSeed;
 use Rimba\Knowledge\Concerns\InteractsWithKnowledgeApplicabilities;
 use Rimba\Knowledge\Enums\DocumentStatus;
+use Rimba\Knowledge\Enums\RevisionStatus;
 use Rimba\Organization\Models\OrgTeam;
 use Rimba\Organization\Models\OrgUnit;
 
@@ -73,7 +74,8 @@ class Document extends Model implements AfterJsonSeed
 
     public function currentRevision(): BelongsTo
     {
-        return $this->belongsTo(DocumentRevision::class, 'current_revision_id');
+        return $this->belongsTo(DocumentRevision::class, 'current_revision_id')
+            ->whereIn('status', [RevisionStatus::Approved->value, RevisionStatus::Effective->value]);
     }
 
     public function revisions(): HasMany

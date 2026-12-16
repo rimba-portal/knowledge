@@ -151,7 +151,7 @@ class LearningModuleResource extends Resource
             ->where('status', LearningStatus::Active->value)
             ->withCount([
                 'courses',
-                'documentRevisions',
+                'documents',
             ]);
     }
 

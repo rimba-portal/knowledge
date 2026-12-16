@@ -6,6 +6,7 @@ namespace Rimba\Knowledge\Support;
 
 use Rimba\Knowledge\Models\CompetencyEvidenceDefinition;
 use Rimba\Knowledge\Models\Course;
+use Rimba\Knowledge\Models\Document;
 use Rimba\Knowledge\Models\DocumentRevision;
 use Rimba\Knowledge\Models\LearningModule;
 use RuntimeException;
@@ -13,8 +14,23 @@ use Throwable;
 
 final class SeedReferences
 {
+    public static function document(mixed $value): array
+    {
+        $code = is_array($value) ? ($value['document_code'] ?? $value['code'] ?? null) : null;
+        if (! is_string($code) || trim($code) === '') {
+            throw new RuntimeException('document_ref requires a document_code string.');
+        }
+        try {
+            return ['document_id' => Document::query()->where('code', $code)->sole()->getKey()];
+        } catch (Throwable $throwable) {
+            throw new RuntimeException('document_ref lookup failed or was ambiguous: '.json_encode($value), 0, $throwable);
+        }
+    }
+
     public static function documentRevision(mixed $value): array
     {
+        // Historic JSON uses a revision reference. Validate that it existed, but
+        // attach the module to the stable parent document instead of a revision.
         if (! is_array($value) || ! is_string($value['document_code'] ?? null) || ! is_string($value['revision_code'] ?? null)) {
             throw new RuntimeException('document_revision_ref requires document_code and revision_code strings.');
         }
@@ -26,7 +42,7 @@ final class SeedReferences
             throw new RuntimeException('document_revision_ref lookup failed or was ambiguous: '.json_encode($value), 0, $throwable);
         }
 
-        return ['document_revision_id' => $revision->getKey()];
+        return ['document_id' => $revision->document_id];
     }
 
     public static function target(mixed $value): array
