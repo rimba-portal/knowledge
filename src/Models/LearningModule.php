@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Rimba\AssessmentMaker\Models\Assessment;
 use Rimba\Knowledge\Concerns\InteractsWithKnowledgeApplicabilities;
 use Rimba\Knowledge\Enums\LearningStatus;
 use Rimba\Knowledge\Enums\ModuleDomain;
@@ -58,6 +59,11 @@ class LearningModule extends Model
     public function orgTeam(): BelongsTo
     {
         return $this->belongsTo(OrgTeam::class);
+    }
+
+    public function assessments(): HasMany
+    {
+        return $this->hasMany(Assessment::class, 'learning_module_id');
     }
 
     public function moduleDocuments(): HasMany

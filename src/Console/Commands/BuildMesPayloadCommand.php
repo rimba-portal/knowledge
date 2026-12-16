@@ -7,20 +7,20 @@ namespace Rimba\Knowledge\Console\Commands;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
+use Rimba\AssessmentMaker\Models\Assessment;
+use Rimba\AssessmentMaker\Models\AssessmentAttempt;
 use Rimba\Knowledge\Models\DocumentRevision;
-use Rimba\Knowledge\Models\QualificationAttempt;
-use Rimba\Knowledge\Models\QualificationTest;
 use Rimba\Knowledge\Services\MesProjectionService;
 
 #[Description('Print an IEC 62264/MESA projection for a Knowledge record.')]
-#[Signature('knowledge:mes-payload {type : qualification-test|qualification-result|work-document-reference} {uuid} {--work-record=}')]
+#[Signature('knowledge:mes-payload {type : assessment|assessment-result|work-document-reference} {uuid} {--work-record=}')]
 final class BuildMesPayloadCommand extends Command
 {
     public function handle(MesProjectionService $projections): int
     {
         $payload = match ((string) $this->argument('type')) {
-            'qualification-test' => $projections->qualificationTestSpecification(QualificationTest::query()->findOrFail($this->argument('uuid'))),
-            'qualification-result' => $projections->qualificationTestResult(QualificationAttempt::query()->findOrFail($this->argument('uuid'))),
+            'assessment' => $projections->assessmentSpecification(Assessment::query()->findOrFail($this->argument('uuid'))),
+            'assessment-result' => $projections->assessmentResult(AssessmentAttempt::query()->findOrFail($this->argument('uuid'))),
             'work-document-reference' => $projections->workDocumentReference(
                 (string) $this->option('work-record'),
                 DocumentRevision::query()->findOrFail($this->argument('uuid')),

@@ -5,11 +5,9 @@ declare(strict_types=1);
 namespace Rimba\Knowledge\Actions;
 
 use Illuminate\Support\Facades\DB;
-use Rimba\Knowledge\Enums\LearningStatus;
 use Rimba\Knowledge\Enums\RevisionStatus;
 use Rimba\Knowledge\Events\DocumentRevisionBecameEffective;
 use Rimba\Knowledge\Models\DocumentRevision;
-use Rimba\Knowledge\Models\QualificationTest;
 use RuntimeException;
 
 final class PublishDocumentRevision
@@ -26,11 +24,6 @@ final class PublishDocumentRevision
                 ->where('status', RevisionStatus::Effective->value)
                 ->pluck('id');
             DocumentRevision::query()->whereKey($supersededIds)->update(['status' => RevisionStatus::Superseded->value]);
-            if ($supersededIds->isNotEmpty()) {
-                QualificationTest::query()
-                    ->whereHas('materials', fn ($query) => $query->whereIn('document_revision_id', $supersededIds))
-                    ->update(['status' => LearningStatus::ReviewRequired->value, 'review_required_at' => now()]);
-            }
             $revision->forceFill([
                 'status' => RevisionStatus::Effective,
                 'issued_at' => $revision->issued_at ?? now(),

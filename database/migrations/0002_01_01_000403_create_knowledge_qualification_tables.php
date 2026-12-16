@@ -4,9 +4,6 @@ declare(strict_types=1);
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
-use Rimba\Knowledge\Enums\AttemptStatus;
-use Rimba\Knowledge\Enums\LearningStatus;
-use Rimba\Knowledge\Enums\QuestionBankStatus;
 
 return new class extends Migration
 {
@@ -16,7 +13,7 @@ return new class extends Migration
             $table->uuid('id')->primary();
             $table->foreignUuid('document_revision_id')->constrained('kn_document_revisions')->cascadeOnDelete();
             $table->string('name');
-            $table->string('status')->default(QuestionBankStatus::Draft->value)->index();
+            $table->string('status')->default('draft')->index();
             $table->timestamp('reviewed_at')->nullable();
             $table->foreignId('reviewed_by')->nullable()->constrained('staff')->nullOnDelete();
             $table->timestamps();
@@ -54,7 +51,7 @@ return new class extends Migration
             $table->unsignedInteger('question_limit')->nullable();
             $table->unsignedInteger('attempt_limit')->nullable();
             $table->unsignedInteger('validity_days')->nullable();
-            $table->string('status')->default(LearningStatus::Draft->value)->index();
+            $table->string('status')->default('draft')->index();
             $table->timestamp('review_required_at')->nullable()->index();
             $table->timestamps();
         });
@@ -72,7 +69,7 @@ return new class extends Migration
             $table->foreignUuid('qualification_test_id')->constrained('kn_qualification_tests')->cascadeOnDelete();
             $table->foreignId('staff_id')->constrained('staff')->cascadeOnDelete();
             $table->uuid('staff_uuid')->index();
-            $table->string('status')->default(AttemptStatus::InProgress->value)->index();
+            $table->string('status')->default('in_progress')->index();
             $table->decimal('passing_score_snapshot', 5, 2);
             $table->unsignedInteger('question_count')->default(0);
             $table->decimal('total_points', 10, 2)->default(0);

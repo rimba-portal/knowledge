@@ -35,7 +35,6 @@ class MaterialsRelationManager extends RelationManager
             Select::make('completion_rule')->label('Completion')->options([
                 'view' => 'View',
                 'acknowledge' => 'Acknowledge',
-                'pass_test' => 'Pass test',
             ])->default('view')->required(),
             TextInput::make('sequence')->numeric()->minValue(0)->default(0)->required(),
             Toggle::make('is_required')->label('Required')->default(true),

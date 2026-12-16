@@ -15,7 +15,6 @@ use Rimba\Knowledge\Listeners\RecheckCertificatesForBadge;
 use Rimba\Knowledge\Services\ConfiguredCurrentStaffResolver;
 use Rimba\Knowledge\Services\EventDrivenPintaApprovalGateway;
 use Rimba\Knowledge\Services\MesProjectionService;
-use Rimba\Knowledge\Services\ScoreCalculator;
 
 final class KnowledgeServiceProvider extends BitesServiceProvider
 {
@@ -30,7 +29,6 @@ final class KnowledgeServiceProvider extends BitesServiceProvider
         $this->app->singleton(CurrentStaffResolver::class, ConfiguredCurrentStaffResolver::class);
         $this->app->singleton(DocumentRevisionApprovalGateway::class, EventDrivenPintaApprovalGateway::class);
         $this->app->singleton(MesProjectionService::class);
-        $this->app->singleton(ScoreCalculator::class);
     }
 
     protected function bootPackage(): void

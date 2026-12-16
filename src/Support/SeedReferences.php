@@ -8,7 +8,6 @@ use Rimba\Knowledge\Models\CompetencyEvidenceDefinition;
 use Rimba\Knowledge\Models\Course;
 use Rimba\Knowledge\Models\DocumentRevision;
 use Rimba\Knowledge\Models\LearningModule;
-use Rimba\Knowledge\Models\QualificationTest;
 use RuntimeException;
 use Throwable;
 
@@ -35,7 +34,6 @@ final class SeedReferences
         $types = [
             'course' => Course::class,
             'learning_module' => LearningModule::class,
-            'qualification_test' => QualificationTest::class,
             'evidence_definition' => CompetencyEvidenceDefinition::class,
         ];
         if (! is_array($value) || ! is_string($value['kind'] ?? null) || ! isset($types[$value['kind']]) || ! is_string($value['code'] ?? null)) {

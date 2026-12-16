@@ -9,7 +9,6 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\Storage;
 use Packstub\Flow\Models\WorkflowRun;
 use Rimba\Knowledge\Enums\RevisionStatus;
@@ -86,11 +85,6 @@ class DocumentRevision extends Model
         } catch (RuntimeException) {
             return $filesystem->url($this->file_path);
         }
-    }
-
-    public function questionBanks(): HasMany
-    {
-        return $this->hasMany(QuestionBank::class);
     }
 
     public function approver(): BelongsTo
