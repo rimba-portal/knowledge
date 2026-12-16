@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 $root = dirname(__DIR__);
 $errors = [];
@@ -26,21 +27,3 @@ if ($errors !== []) {
     exit(1);
 }
 echo "Package structure validated.\n";
-
-## Dependencies
-array (
-  0 => 'App\\Models',
-  1 => 'Carbon\\CarbonImmutable',
-  2 => 'Carbon\\CarbonInterface',
-  3 => 'Livewire\\Attributes',
-  4 => 'PHPUnit\\Framework',
-  5 => 'Packstub\\Flow',
-  6 => 'Rimba\\Base',
-  7 => 'Rimba\\Mesa',
-  8 => 'Rimba\\Organization',
-  9 => 'Rimba\\People',
-  10 => 'Rimba\\PictureDatabase',
-  11 => 'Rimba\\Position',
-  12 => 'Rimba\\Request',
-)
-
