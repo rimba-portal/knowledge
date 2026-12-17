@@ -156,7 +156,7 @@ class StaffCertification extends Model
             throw new RuntimeException('A blocked certificate cannot be renewed automatically.');
         }
         $previous = $this->expires_at?->toAtomString();
-        if ($previous === $expiresAt->toAtomString() && $this->status === CertificationStatus::Certified) {
+        if ($previous === $expiresAt->toAtomString() && $this->status === CertificationStatus::Certified && $this->requirements_snapshot === $requirements) {
             return;
         }
         $reactivated = $this->status === CertificationStatus::Expired;
@@ -179,6 +179,30 @@ class StaffCertification extends Model
         ]);
     }
 
+    /** Mark a certificate invalid without changing its historical issuance. */
+    public function invalidateForMissingBadges(array $requirements, CarbonInterface $at): void
+    {
+        if ($this->status !== CertificationStatus::Certified || $this->issued_at === null) {
+            return;
+        }
+        $this->controlledStatusChange = true;
+        $this->controlledBadgeRefresh = true;
+        try {
+            $this->forceFill([
+                'status' => CertificationStatus::Expired,
+                'expires_at' => $at,
+                'requirements_snapshot' => $requirements,
+            ])->save();
+        } finally {
+            $this->controlledStatusChange = false;
+            $this->controlledBadgeRefresh = false;
+        }
+        $this->events()->create([
+            'event_type' => 'badge_requirements_unsatisfied', 'occurred_at' => $at,
+            'metadata' => ['reason' => 'missing_or_expired_required_badge'],
+        ]);
+    }
+
     public function isCurrent(?CarbonInterface $at = null): bool
     {
         $at ??= now();
@@ -198,27 +222,32 @@ class StaffCertification extends Model
         if ($requirements->isEmpty()) {
             return false;
         }
-        $codes = [];
+        $ids = [];
+        $earliest = null;
         foreach ($requirements as $requirement) {
-            $code = $requirement->assessment_code;
+            $id = $requirement->badge_id;
             if (
                 $requirement->type !== 'assessment_badge' || ! $requirement->is_required
-                || ! is_string($code) || trim($code) === '' || $requirement->target_uuid !== null
-                || isset($codes[$code])
+                || $id === null || $requirement->target_uuid !== null
+                || isset($ids[$id])
             ) {
                 return false;
             }
-            $codes[$code] = true;
+            $ids[$id] = true;
             $badge = StaffBadge::query()->where('staff_id', $this->staff_id)
-                ->where('assessment_code', $code)->first();
+                ->where('badge_id', $id)->first();
             if (
                 $badge === null || $badge->issued_at === null || $badge->issued_at->greaterThan($at)
                 || $badge->expires_at === null || $badge->expires_at->lessThanOrEqualTo($at)
             ) {
                 return false;
             }
+            if ($earliest === null || $badge->expires_at->lessThan($earliest)) {
+                $earliest = $badge->expires_at;
+            }
         }
 
-        return true;
+        return $earliest !== null && $this->expires_at !== null
+            && $this->expires_at->getTimestamp() === $earliest->getTimestamp();
     }
 }

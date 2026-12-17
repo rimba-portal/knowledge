@@ -22,7 +22,7 @@ final readonly class RecheckCertificatesForBadge
         DB::transaction(function () use ($event): void {
             $schemes = CertificationScheme::query()->where('status', LearningStatus::Active->value)
                 ->whereHas('requirements', fn ($query) => $query
-                    ->where('type', 'assessment_badge')->where('assessment_code', $event->assessmentCode))
+                    ->where('type', 'assessment_badge')->where('badge_id', $event->badgeId))
                 ->orderBy('id')->get();
             foreach ($schemes as $scheme) {
                 $at = now()->toImmutable();
@@ -34,7 +34,7 @@ final readonly class RecheckCertificatesForBadge
                 foreach ($existing as $certificate) {
                     if ($validUntil === null) {
                         if ($certificate->status === CertificationStatus::Certified) {
-                            $certificate->refreshBadgeValidity($at, $requirements, $at);
+                            $certificate->invalidateForMissingBadges($requirements, $at);
                             foreach ($certificate->workAuthorizations()->where('status', 'active')->get() as $authorization) {
                                 $authorization->suspend();
                             }

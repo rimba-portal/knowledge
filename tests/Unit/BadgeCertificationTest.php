@@ -56,20 +56,30 @@ final class BadgeCertificationTest extends TestCase
             Schema::create($name, fn (Blueprint $table) => $table->id());
         }
         Schema::create('kn_qualification_tests', fn (Blueprint $table) => $table->uuid('id')->primary());
+        Schema::create('assessment_maker_badges', function (Blueprint $table): void {
+            $table->id();
+            $table->string('code')->unique();
+            $table->string('name');
+            $table->unsignedInteger('validity_months');
+            $table->boolean('is_active')->default(true);
+            $table->timestamps();
+        });
         Schema::create('assessment_maker_staff_badges', function (Blueprint $table): void {
             $table->id();
             $table->unsignedBigInteger('staff_id');
             $table->string('assessment_code');
+            $table->unsignedBigInteger('badge_id');
             $table->unsignedBigInteger('assessment_attempt_id')->nullable();
             $table->timestamp('issued_at');
             $table->timestamp('expires_at');
             $table->timestamps();
-            $table->unique(['staff_id', 'assessment_code']);
+            $table->unique(['staff_id', 'badge_id']);
         });
         (require __DIR__.'/../../database/migrations/0002_01_01_000405_create_knowledge_certification_tables.php')->up();
         (require __DIR__.'/../../database/migrations/0002_01_01_000407_add_competency_catalogue_fields.php')->up();
         (require __DIR__.'/../../database/migrations/0002_01_01_000409_create_authorization_and_history_tables.php')->up();
         (require __DIR__.'/../../database/migrations/2026_12_15_000001_add_badge_requirements_to_certifications.php')->up();
+        (require __DIR__.'/../../database/migrations/2026_12_17_000002_require_certificate_badges.php')->up();
         $this->db->table('staff')->insert(['id' => 1]);
         $this->db->table('org_units')->insert(['id' => 1]);
     }
@@ -86,6 +96,16 @@ final class BadgeCertificationTest extends TestCase
         parent::tearDown();
     }
 
+    private function badgeId(string $code): int
+    {
+        $existing = $this->db->table('assessment_maker_badges')->where('code', $code)->value('id');
+
+        return $existing ?? $this->db->table('assessment_maker_badges')->insertGetId([
+            'code' => $code, 'name' => $code, 'validity_months' => 12, 'is_active' => true,
+            'created_at' => now(), 'updated_at' => now(),
+        ]);
+    }
+
     private function scheme(): CertificationScheme
     {
         $scheme = CertificationScheme::query()->create([
@@ -93,7 +113,7 @@ final class BadgeCertificationTest extends TestCase
         ]);
         foreach (['SAFETY', 'PRACTICAL'] as $code) {
             $scheme->requirements()->create([
-                'name' => $code, 'type' => 'assessment_badge', 'assessment_code' => $code,
+                'name' => $code, 'type' => 'assessment_badge', 'badge_id' => $this->badgeId($code),
                 'is_required' => true,
             ]);
         }
@@ -104,7 +124,7 @@ final class BadgeCertificationTest extends TestCase
     private function badge(string $code, string $expiry): StaffBadge
     {
         return StaffBadge::query()->create([
-            'staff_id' => 1, 'assessment_code' => $code,
+            'staff_id' => 1, 'assessment_code' => $code, 'badge_id' => $this->badgeId($code),
             'issued_at' => '2025-12-01 00:00:00', 'expires_at' => $expiry,
         ]);
     }
@@ -137,7 +157,7 @@ final class BadgeCertificationTest extends TestCase
         $certificate = $issuer->handle($scheme, 1);
         $short->update(['expires_at' => '2027-03-01 12:00:00']);
         $listener = new RecheckCertificatesForBadge($issuer, new CertificationRequirementEvaluator);
-        $listener->handle(new StaffBadgeChanged(1, 'PRACTICAL'));
+        $listener->handle(new StaffBadgeChanged(1, $this->badgeId('PRACTICAL')));
         self::assertSame('2026-10-01', $certificate->refresh()->expires_at->toDateString());
         self::assertSame(1, $this->db->table('kn_staff_certifications')->count());
         self::assertSame(1, $certificate->events()->where('event_type', 'badge_validity_recalculated')->count());
@@ -156,7 +176,7 @@ final class BadgeCertificationTest extends TestCase
         $certificate->transition(CertificationStatus::Expired, 1, 'validity_expired');
         $short->update(['expires_at' => '2027-05-01 12:00:00']);
         (new RecheckCertificatesForBadge($issuer, new CertificationRequirementEvaluator))
-            ->handle(new StaffBadgeChanged(1, 'PRACTICAL'));
+            ->handle(new StaffBadgeChanged(1, $this->badgeId('PRACTICAL')));
         self::assertSame(CertificationStatus::Certified, $certificate->refresh()->status);
         self::assertTrue($certificate->isCurrent());
         self::assertSame('2026-10-01', $certificate->expires_at->toDateString());
@@ -172,7 +192,7 @@ final class BadgeCertificationTest extends TestCase
         $certificate->transition(CertificationStatus::Suspended, 1, 'manual_suspension');
         $short->update(['expires_at' => '2027-05-01 12:00:00']);
         (new RecheckCertificatesForBadge($issuer, new CertificationRequirementEvaluator))
-            ->handle(new StaffBadgeChanged(1, 'PRACTICAL'));
+            ->handle(new StaffBadgeChanged(1, $this->badgeId('PRACTICAL')));
         self::assertSame(CertificationStatus::Suspended, $certificate->refresh()->status);
         self::assertFalse($certificate->isCurrent());
     }
@@ -185,12 +205,12 @@ final class BadgeCertificationTest extends TestCase
         $issuer = new IssueStaffCertification(new CertificationRequirementEvaluator);
         $certificate = $issuer->handle($scheme, 1);
         $scheme->requirements()->create([
-            'name' => 'NEW', 'type' => 'assessment_badge', 'assessment_code' => 'NEW', 'is_required' => true,
+            'name' => 'NEW', 'type' => 'assessment_badge', 'badge_id' => $this->badgeId('NEW'), 'is_required' => true,
         ]);
         self::assertFalse($certificate->isCurrent());
         $this->badge('NEW', '2026-02-01 12:00:00');
         (new RecheckCertificatesForBadge($issuer, new CertificationRequirementEvaluator))
-            ->handle(new StaffBadgeChanged(1, 'NEW'));
+            ->handle(new StaffBadgeChanged(1, $this->badgeId('NEW')));
         self::assertSame('2026-02-01', $certificate->refresh()->expires_at->toDateString());
         self::assertTrue($certificate->isCurrent());
     }

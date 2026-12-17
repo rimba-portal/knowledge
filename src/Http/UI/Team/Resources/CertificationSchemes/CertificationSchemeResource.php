@@ -15,7 +15,7 @@ use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
-use Rimba\AssessmentMaker\Models\Assessment;
+use Rimba\AssessmentMaker\Models\Badge;
 use Rimba\Knowledge\Enums\LearningStatus;
 use Rimba\Knowledge\Http\UI\Team\Resources\CertificationSchemes\Pages\CreateCertificationScheme;
 use Rimba\Knowledge\Http\UI\Team\Resources\CertificationSchemes\Pages\EditCertificationScheme;
@@ -44,10 +44,10 @@ class CertificationSchemeResource extends Resource
                 Select::make('status')->options(LearningStatus::class)->required()->default(LearningStatus::Draft->value),
                 Repeater::make('requirements')->relationship()->schema([
                     TextInput::make('name')->required(),
-                    Select::make('assessment_code')->label('Assessment badge code')->options(
-                        fn (): array => Assessment::query()->where('is_active', true)->orderBy('code')->pluck('code', 'code')->all()
+                    Select::make('badge_id')->label('Required badge')->options(
+                        fn (): array => Badge::query()->where('is_active', true)->orderBy('name')->pluck('name', 'id')->all()
                     )->searchable()->required()->distinct()
-                        ->rule('exists:assessment_maker_assessments,code'),
+                        ->rule('exists:assessment_maker_badges,id'),
                     TextInput::make('sequence')->numeric()->default(0)->required(),
                     Hidden::make('type')->default('assessment_badge'),
                     Hidden::make('is_required')->default(true),

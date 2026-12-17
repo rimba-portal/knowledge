@@ -18,37 +18,31 @@ final class CertificationRequirementEvaluator
     {
         $requirements = $scheme->requirements()->orderBy('sequence')->orderBy('id')->get();
         if ($requirements->isEmpty()) {
-            throw new RuntimeException('A certificate must contain at least one assessment badge.');
+            throw new RuntimeException('A certificate must contain at least one badge.');
         }
         $seen = [];
 
         return $requirements->map(function ($requirement) use ($staffId, $at, &$seen): array {
             if ($requirement->type !== CertificationRequirementType::AssessmentBadge->value
-                || ! $requirement->is_required
-                || ! is_string($requirement->assessment_code) || trim($requirement->assessment_code) === ''
+                || ! $requirement->is_required || $requirement->badge_id === null
                 || $requirement->target_uuid !== null) {
-                throw new RuntimeException('Every certificate requirement must be a mandatory assessment_badge with assessment_code.');
+                throw new RuntimeException('Every certificate requirement must reference a mandatory badge_id.');
             }
-            $code = $requirement->assessment_code;
-            if (isset($seen[$code])) {
-                throw new RuntimeException('Duplicate badge in certificate: '.$code);
+            $id = (int) $requirement->badge_id;
+            if (isset($seen[$id])) {
+                throw new RuntimeException('Duplicate badge in certificate: '.$id);
             }
-            $seen[$code] = true;
-            $badge = StaffBadge::query()
-                ->where('staff_id', $staffId)->where('assessment_code', $code)->first();
-            $satisfied = $badge !== null && $badge->issued_at !== null
-                && $badge->issued_at->lessThanOrEqualTo($at)
+            $seen[$id] = true;
+            $badge = StaffBadge::query()->where('staff_id', $staffId)->where('badge_id', $id)->first();
+            $satisfied = $badge !== null && $badge->issued_at !== null && $badge->issued_at->lessThanOrEqualTo($at)
                 && $badge->expires_at !== null && $badge->expires_at->greaterThan($at);
 
             return [
-                'requirement_id' => (string) $requirement->getKey(),
-                'name' => $requirement->name,
-                'type' => CertificationRequirementType::AssessmentBadge->value,
-                'assessment_code' => $code,
-                'required' => true,
-                'satisfied' => $satisfied,
+                'requirement_id' => (string) $requirement->getKey(), 'name' => $requirement->name,
+                'type' => CertificationRequirementType::AssessmentBadge->value, 'badge_id' => $id,
+                'required' => true, 'satisfied' => $satisfied,
                 'evidence' => $badge === null ? null : [
-                    'type' => 'assessment_badge', 'id' => (string) $badge->getKey(),
+                    'type' => 'staff_badge', 'id' => (string) $badge->getKey(),
                     'issued_at' => $badge->issued_at?->toAtomString(),
                     'expires_at' => $badge->expires_at?->toAtomString(),
                 ],
@@ -59,8 +53,11 @@ final class CertificationRequirementEvaluator
     /** @param list<array<string,mixed>> $requirements */
     public function earliestExpiry(array $requirements, CarbonInterface $at): ?CarbonInterface
     {
-        foreach ($requirements as $requirement) {
-            if (! $requirement['satisfied']) {
+        if ($requirements === []) {
+            return null;
+        }
+        foreach ($requirements as $item) {
+            if (! $item['satisfied']) {
                 return null;
             }
         }

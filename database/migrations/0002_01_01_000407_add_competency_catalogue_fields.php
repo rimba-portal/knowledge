@@ -23,9 +23,6 @@ return new class extends Migration
             $table->timestamps();
             $table->index(['scope_type', 'scope_uuid']);
         });
-        Schema::table('kn_qualification_tests', function (Blueprint $table): void {
-            $table->decimal('minimum_score_for_retry', 5, 2)->nullable();
-        });
         Schema::table('kn_certification_schemes', function (Blueprint $table): void {
             $table->string('personnel_category')->nullable();
             $table->unsignedTinyInteger('competency_level')->nullable();
@@ -56,7 +53,5 @@ return new class extends Migration
         Schema::table('kn_certification_schemes', function (Blueprint $table): void {
             $table->dropColumn(['personnel_category', 'competency_level', 'validity_value', 'validity_unit', 'work_authorization_required']);
         });
-        Schema::table('kn_qualification_tests', fn (Blueprint $table) => $table->dropColumn('minimum_score_for_retry'));
-        Schema::dropIfExists('kn_competency_evidence_definitions');
     }
 };

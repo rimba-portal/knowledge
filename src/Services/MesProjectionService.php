@@ -18,6 +18,7 @@ final class MesProjectionService
         return [
             'uuid' => (string) $assessment->getKey(),
             'assessment_code' => $assessment->code,
+            'badge_id' => $assessment->badge_id,
             'passing_score' => (float) $assessment->passing_mark,
             'learning_module_uuid' => $assessment->learning_module_id,
         ];
@@ -48,6 +49,7 @@ final class MesProjectionService
                 ->filter(fn (AssessmentAttempt $attempt): bool => $attempt->result === true)
                 ->map(fn (AssessmentAttempt $attempt): array => [
                     'assessment_code' => $attempt->assessment?->code,
+                    'badge_id' => $attempt->badge_id,
                     'assessment_uuid' => (string) $attempt->assessment_id,
                     'result_id' => (string) $attempt->getKey(),
                     'passed' => true,

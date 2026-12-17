@@ -43,12 +43,12 @@ final class ProcessCompetencyTrigger
             } elseif ($trigger === 'failed_recertification') {
                 $attempt = $failedAttempt instanceof AssessmentAttempt
                     ? AssessmentAttempt::query()->lockForUpdate()->find($failedAttempt->getKey()) : null;
-                $code = $attempt?->assessment()->value('code');
+                $badgeId = $attempt?->assessment()->value('badge_id');
                 if ($attempt === null || $attempt->staff_id !== $certification->staff_id
-                    || $attempt->result !== false || $attempt->created_at === null
+                    || $attempt->result !== false || $badgeId === null || $attempt->created_at === null
                     || $attempt->created_at->lessThan($certification->issued_at)
                     || ! $certification->scheme->requirements()->where('type', 'assessment_badge')
-                        ->where('assessment_code', $code)->exists()) {
+                        ->where('badge_id', $badgeId)->exists()) {
                     throw new RuntimeException('A failed reassessment attempt for this staff member and certificate is required.');
                 }
                 $metadata = ['assessment_attempt_id' => (string) $attempt->getKey()];

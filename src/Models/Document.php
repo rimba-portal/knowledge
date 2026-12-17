@@ -45,6 +45,9 @@ class Document extends Model implements AfterJsonSeed
     {
         if (array_key_exists('current_revision_code', $payload)) {
             $revision = $this->revisions()->where('revision_code', $payload['current_revision_code'])->sole();
+            if (! in_array($revision->status, [RevisionStatus::Approved, RevisionStatus::Effective], true)) {
+                throw new \RuntimeException('A seeded current revision must already be approved.');
+            }
             $this->update(['current_revision_id' => $revision->getKey()]);
         }
     }

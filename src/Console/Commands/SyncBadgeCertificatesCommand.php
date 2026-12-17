@@ -42,7 +42,7 @@ final class SyncBadgeCertificatesCommand extends Command
                     foreach ($existing as $certificate) {
                         if ($certificate->status === CertificationStatus::Certified) {
                             DB::transaction(function () use ($certificate, $at, $requirements): void {
-                                $certificate->refreshBadgeValidity($at, $requirements, $at);
+                                $certificate->invalidateForMissingBadges($requirements, $at);
                                 foreach ($certificate->workAuthorizations()->where('status', 'active')->get() as $authorization) {
                                     $authorization->suspend();
                                 }
