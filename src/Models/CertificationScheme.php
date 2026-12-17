@@ -71,7 +71,7 @@ class CertificationScheme extends Model implements AfterJsonSeed
 
     public function jobRoles(): BelongsToMany
     {
-        return $this->belongsToMany(JobRole::class, 'kn_certification_scheme_job_roles');
+        return $this->belongsToMany(JobRole::class, 'kn_certification_scheme_job_roles', 'certification_scheme_id', 'job_role_id');
     }
 
     public function requirements(): HasMany

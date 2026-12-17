@@ -6,7 +6,7 @@ namespace Rimba\Knowledge\Services;
 
 use Illuminate\Database\Eloquent\Model;
 use Rimba\Knowledge\Contracts\HasKnowledgeApplicabilities;
-use Rimba\Mesa\ResourceManagement\Models\Staff;
+use Rimba\People\Models\Staff;
 
 final class KnowledgeAccessibility
 {
@@ -22,7 +22,7 @@ final class KnowledgeAccessibility
             ->get();
         foreach ($assignments as $assignment) {
             foreach ($rules as $rule) {
-                if ($rule->job_role_uuid !== null && (string) $rule->job_role_uuid !== (string) $assignment->job_role_uuid) {
+                if ($rule->job_role_id !== null && (string) $rule->job_role_id !== (string) $assignment->job_role_id) {
                     continue;
                 }
                 if ($this->scopeMatches($assignment->scope, $rule->scope)) {

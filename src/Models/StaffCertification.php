@@ -34,9 +34,18 @@ class StaffCertification extends Model
         static::updating(function (StaffCertification $certification): void {
             if ($certification->getRawOriginal('issued_at') !== null && (
                 $certification->isDirty([
-                    'certification_scheme_id', 'staff_id', 'job_role_id', 'scope_type', 'scope_uuid',
-                    'issued_at', 'effective_at', 'certified_by', 'competency_level',
-                    'validity_value', 'validity_unit', 'authorization_policy_snapshot',
+                    'certification_scheme_id',
+                    'staff_id',
+                    'job_role_id',
+                    'scope_type',
+                    'scope_uuid',
+                    'issued_at',
+                    'effective_at',
+                    'certified_by',
+                    'competency_level',
+                    'validity_value',
+                    'validity_unit',
+                    'authorization_policy_snapshot',
                 ]) || ($certification->isDirty(['expires_at', 'requirements_snapshot']) && ! $certification->controlledBadgeRefresh)
             )) {
                 throw new RuntimeException('Issued certification details and evidence snapshot cannot be changed.');
@@ -79,7 +88,7 @@ class StaffCertification extends Model
 
     public function jobRole(): BelongsTo
     {
-        return $this->belongsTo(JobRole::class);
+        return $this->belongsTo(JobRole::class, 'job_role_id', 'id');
     }
 
     public function certifier(): BelongsTo
@@ -99,15 +108,19 @@ class StaffCertification extends Model
 
     public function transition(CertificationStatus $status, int $actorId, string $reasonCode, ?string $notes = null): self
     {
-        if (! in_array($status, [CertificationStatus::Pending, CertificationStatus::Suspended, CertificationStatus::Decertified, CertificationStatus::Expired, CertificationStatus::Withdrawn], true)
-            || trim($reasonCode) === '') {
+        if (
+            ! in_array($status, [CertificationStatus::Pending, CertificationStatus::Suspended, CertificationStatus::Decertified, CertificationStatus::Expired, CertificationStatus::Withdrawn], true)
+            || trim($reasonCode) === ''
+        ) {
             throw new RuntimeException('A supported blocking status and reason code are required.');
         }
 
         return DB::transaction(function () use ($status, $actorId, $reasonCode, $notes): self {
             $certification = self::query()->lockForUpdate()->findOrFail($this->getKey());
-            if (! in_array($certification->status, [CertificationStatus::Certified, CertificationStatus::Suspended, CertificationStatus::Pending], true)
-                || $certification->status === $status || $certification->issued_at === null) {
+            if (
+                ! in_array($certification->status, [CertificationStatus::Certified, CertificationStatus::Suspended, CertificationStatus::Pending], true)
+                || $certification->status === $status || $certification->issued_at === null
+            ) {
                 throw new RuntimeException('This certification status transition is not permitted.');
             }
             if ($status === CertificationStatus::Expired && ($certification->expires_at === null || $certification->expires_at->isFuture())) {
@@ -150,14 +163,18 @@ class StaffCertification extends Model
         $this->controlledBadgeRefresh = true;
         $this->controlledStatusChange = $reactivated;
         try {
-            $this->forceFill(['expires_at' => $expiresAt, 'requirements_snapshot' => $requirements,
-                'status' => CertificationStatus::Certified])->save();
+            $this->forceFill([
+                'expires_at' => $expiresAt,
+                'requirements_snapshot' => $requirements,
+                'status' => CertificationStatus::Certified,
+            ])->save();
         } finally {
             $this->controlledBadgeRefresh = false;
             $this->controlledStatusChange = false;
         }
         $this->events()->create([
-            'event_type' => 'badge_validity_recalculated', 'occurred_at' => $at,
+            'event_type' => 'badge_validity_recalculated',
+            'occurred_at' => $at,
             'metadata' => ['previous_expires_at' => $previous, 'expires_at' => $expiresAt->toAtomString(), 'restored_from_expired' => $reactivated],
         ]);
     }
@@ -165,9 +182,11 @@ class StaffCertification extends Model
     public function isCurrent(?CarbonInterface $at = null): bool
     {
         $at ??= now();
-        if ($this->status !== CertificationStatus::Certified
+        if (
+            $this->status !== CertificationStatus::Certified
             || $this->effective_at === null || $this->effective_at->greaterThan($at)
-            || ($this->expires_at !== null && $this->expires_at->lessThanOrEqualTo($at))) {
+            || ($this->expires_at !== null && $this->expires_at->lessThanOrEqualTo($at))
+        ) {
             return false;
         }
         // Live bundle composition must be used: administrators may add/remove required badges.
@@ -182,16 +201,20 @@ class StaffCertification extends Model
         $codes = [];
         foreach ($requirements as $requirement) {
             $code = $requirement->assessment_code;
-            if ($requirement->type !== 'assessment_badge' || ! $requirement->is_required
+            if (
+                $requirement->type !== 'assessment_badge' || ! $requirement->is_required
                 || ! is_string($code) || trim($code) === '' || $requirement->target_uuid !== null
-                || isset($codes[$code])) {
+                || isset($codes[$code])
+            ) {
                 return false;
             }
             $codes[$code] = true;
             $badge = StaffBadge::query()->where('staff_id', $this->staff_id)
                 ->where('assessment_code', $code)->first();
-            if ($badge === null || $badge->issued_at === null || $badge->issued_at->greaterThan($at)
-                || $badge->expires_at === null || $badge->expires_at->lessThanOrEqualTo($at)) {
+            if (
+                $badge === null || $badge->issued_at === null || $badge->issued_at->greaterThan($at)
+                || $badge->expires_at === null || $badge->expires_at->lessThanOrEqualTo($at)
+            ) {
                 return false;
             }
         }

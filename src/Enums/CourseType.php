@@ -12,6 +12,7 @@ use Filament\Support\Contracts\HasLabel;
 
 enum CourseType: string implements HasColor, HasDescription, HasIcon, HasLabel
 {
+    case AMKOR_TM = 'amkor_tm';
     case STANDARD = 'standard';
     case INDUCTION = 'induction';
     case ONBOARDING = 'onboarding';
@@ -36,6 +37,7 @@ enum CourseType: string implements HasColor, HasDescription, HasIcon, HasLabel
             self::TRANSITION => 'Transition',
             self::CROSS_TRAINING => 'Cross-Training',
             self::DEVELOPMENT => 'Development',
+            self::AMKOR_TM => 'Amkor Technology Malaysia',
         };
     }
 
@@ -52,6 +54,7 @@ enum CourseType: string implements HasColor, HasDescription, HasIcon, HasLabel
             self::TRANSITION => 'Supports Staff moving into another role family or a position with broader technical, operational, or leadership responsibilities.',
             self::CROSS_TRAINING => 'Extends existing competency into another process, equipment family, product, inspection activity, or manufacturing scope.',
             self::DEVELOPMENT => 'Builds broader technical, analytical, improvement, training, professional, or leadership capability.',
+            self::AMKOR_TM => 'Amkor Technology Malaysia-specific training or orientation.',
         };
     }
 
@@ -68,6 +71,7 @@ enum CourseType: string implements HasColor, HasDescription, HasIcon, HasLabel
             self::TRANSITION => 'heroicon-o-arrows-right-left',
             self::CROSS_TRAINING => 'heroicon-o-squares-plus',
             self::DEVELOPMENT => 'heroicon-o-chart-bar-square',
+            self::AMKOR_TM => 'heroicon-o-building-office-2',
         };
     }
 
@@ -84,6 +88,7 @@ enum CourseType: string implements HasColor, HasDescription, HasIcon, HasLabel
             self::TRANSITION => 'purple',
             self::CROSS_TRAINING => 'cyan',
             self::DEVELOPMENT => 'teal',
+            self::AMKOR_TM => 'primary',
         };
     }
 
@@ -100,6 +105,7 @@ enum CourseType: string implements HasColor, HasDescription, HasIcon, HasLabel
             self::TRANSITION => 'TRN',
             self::CROSS_TRAINING => 'XTR',
             self::DEVELOPMENT => 'DEV',
+            self::AMKOR_TM => 'ATM',
         };
     }
 
@@ -144,6 +150,7 @@ enum CourseType: string implements HasColor, HasDescription, HasIcon, HasLabel
             self::CROSS_TRAINING,
             self::DEVELOPMENT,
             self::STANDARD,
+            self::AMKOR_TM,
         ];
     }
 
