@@ -18,6 +18,7 @@ use Filament\Tables\Columns\Layout\Stack;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Rimba\AssessmentMaker\Http\UI\Team\RelationManagers\AssessmentsRelationManager;
 use Rimba\Knowledge\Enums\LearningStatus;
 use Rimba\Knowledge\Enums\ModuleDomain;
 use Rimba\Knowledge\Http\UI\Staff\Resources\LearningModules\Pages\ListLearningModules;
@@ -157,7 +158,10 @@ class LearningModuleResource extends Resource
 
     public static function getRelations(): array
     {
-        return ['materials' => MaterialsRelationManager::class];
+        return [
+            'materials' => MaterialsRelationManager::class,
+            'assessments' => AssessmentsRelationManager::class,
+        ];
     }
 
     public static function getPages(): array

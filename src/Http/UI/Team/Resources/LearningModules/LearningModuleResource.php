@@ -17,6 +17,7 @@ use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Rimba\AssessmentMaker\Http\UI\Team\RelationManagers\AssessmentsRelationManager;
 use Rimba\Knowledge\Enums\LearningStatus;
 use Rimba\Knowledge\Http\UI\Team\Resources\LearningModules\Pages\CreateLearningModule;
 use Rimba\Knowledge\Http\UI\Team\Resources\LearningModules\Pages\EditLearningModule;
@@ -82,7 +83,10 @@ class LearningModuleResource extends Resource
 
     public static function getRelations(): array
     {
-        return ['materials' => MaterialsRelationManager::class];
+        return [
+            'materials' => MaterialsRelationManager::class,
+            'assessments' => AssessmentsRelationManager::class,
+        ];
     }
 
     public static function getPages(): array
