@@ -19,6 +19,14 @@ class StaffCertificateResource extends Resource
 
     protected static ?string $navigationLabel = 'My certificates';
 
+    protected static string|\BackedEnum|null $navigationIcon =
+        'bites-lms-certificate';
+
+    protected static string|\UnitEnum|null $navigationGroup =
+        'Learning';
+
+    protected static ?int $navigationSort = 50;
+
     public static function canCreate(): bool
     {
         return false;
